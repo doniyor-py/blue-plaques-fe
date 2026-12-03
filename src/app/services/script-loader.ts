@@ -3,10 +3,12 @@ import { Injectable } from '@angular/core';
 export const GOOGLE_SCRIPT = 'https://accounts.google.com/gsi/client';
 export const TURNSTILE_SCRIPT = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 
+/** Loads an external script (Google sign-in, Turnstile) once, when it is first needed. */
 @Injectable({ providedIn: 'root' })
 export class ScriptLoader {
   private scripts = new Map<string, Promise<void>>();
 
+  /** Adds the script to the page once; returns a Promise that resolves when it has loaded. */
   load(src: string): Promise<void> {
     if (!this.scripts.has(src)) {
       const promise = new Promise<void>((resolve, reject) => {

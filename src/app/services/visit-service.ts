@@ -6,7 +6,6 @@ import { API_URL } from '../api';
 export class VisitService {
   constructor(private http: HttpClient) {}
 
-  // newest first; the API sends { total, page, page_size, pages, visits }
   getVisits(plaqueId: string, pageSize: number = 100) {
     const params = new HttpParams()
       .set('sort', 'date').set('order', 'desc')

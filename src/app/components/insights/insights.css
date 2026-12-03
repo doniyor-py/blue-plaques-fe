@@ -1,4 +1,3 @@
-/* chart colours in one place: green-900 bars, leaf for the one being pointed at */
 :host {
   --series-1: var(--green-900);
   --series-hover: var(--leaf-700);

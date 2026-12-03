@@ -57,7 +57,6 @@ export class Home implements OnInit {
   loadCards() {
     this.cardsLoading = true;
     this.cardsError = '';
-    // search with no filters
     this.plaqueService.searchPlaques({}, 1, 4).subscribe({
       next: (response) => {
         this.cards = response.plaques;

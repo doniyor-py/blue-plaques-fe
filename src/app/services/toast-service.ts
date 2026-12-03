@@ -12,7 +12,6 @@ export interface Toast {
 
 const SHOW_FOR = 5000;      // 5 seconds, paused while the pointer or focus is on the toast
 
-// One short message after an action, e.g. "Saved to your favourites"
 @Injectable({ providedIn: 'root' })
 export class ToastService {
   current = signal<Toast | null>(null);

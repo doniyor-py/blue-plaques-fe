@@ -17,9 +17,9 @@ export class AdminUsers implements OnInit {
   pageSize: number = 20;
   loading: boolean = true;
   message: string = '';
-  loadError: string = '';            // the list couldn't load
-  actionError: string = '';          // one delete failed: keep showing the list
-  deleting: string | null = null;    // username being deleted right now
+  loadError: string = '';
+  actionError: string = '';
+  deleting: string | null = null;
 
   constructor(private userService: UserService,
               private confirmService: ConfirmService) {}

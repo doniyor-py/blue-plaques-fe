@@ -1,6 +1,5 @@
 import { Pipe, PipeTransform } from '@angular/core';
 
-// turns minutes into readable text
 @Pipe({ name: 'duration' })
 export class DurationPipe implements PipeTransform {
   transform(minutes: number | null | undefined): string {
