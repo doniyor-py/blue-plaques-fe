@@ -1,5 +1,11 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
-import { HttpTestingController } from '@angular/common/http/testing';
+import { Location } from '@angular/common';
+import { provideLocationMocks } from '@angular/common/testing';
+import { provideHttpClient, withXhr } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { NavigationEnd, Router, provideRouter, withRouterConfig } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { filter, firstValueFrom } from 'rxjs';
 import * as L from 'leaflet';
 
 import { Nearby } from './nearby';
@@ -176,4 +182,132 @@ describe('Nearby', () => {
     expect(component.error).toBe('Finding a route took too long. Please try again.');
     expect(component.routeLoading).toBeFalse();
   }));
+});
+
+describe('Nearby, opened again from a link', () => {
+  const LONDON = L.latLng(51.5074, -0.1278);
+  const dickens = { _id: 'p1', title: 'Charles Dickens blue plaque', colour: 'blue', borough: 'Camden',
+                    inscription: 'Charles Dickens lived here',
+                    location: { type: 'Point', coordinates: [-0.116, 51.524] }, distance_m: 400, walking_minutes: 6 };
+  const trip = { trip: {
+    summary: { time: 360, length: 0.4 },
+    legs: [{ shape: '', maneuvers: [{ instruction: 'Head north on Doughty Street', length: 0.4 }] }]
+  } };
+
+  let harness: RouterTestingHarness;
+  let http: HttpTestingController;
+  let permission: jasmine.Spy;
+
+  beforeEach(async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(withXhr()),
+        provideHttpClientTesting(),
+        provideRouter([{ path: 'nearby', component: Nearby }], withRouterConfig({ onSameUrlNavigation: 'reload' })),
+        provideLocationMocks()
+      ]
+    });
+    harness = await RouterTestingHarness.create();
+    // the app does this when it starts; the back button test needs it
+    TestBed.inject(Router).setUpLocationChangeListener();
+    http = TestBed.inject(HttpTestingController);
+    permission = spyOn(navigator.permissions, 'query').and.resolveTo({ state: 'prompt' } as PermissionStatus);
+    spyOn(navigator.geolocation, 'getCurrentPosition').and.callFake((success: PositionCallback) =>
+      success({ coords: { latitude: 51.52, longitude: -0.12 } } as GeolocationPosition));
+  });
+
+  afterEach(() => http.verify());
+
+  async function goTo(url: string): Promise<Nearby> {
+    const map = await harness.navigateByUrl(url, Nearby);
+    await new Promise(resolve => setTimeout(resolve));
+    harness.detectChanges();
+    return map;
+  }
+
+  function answerNearby() {
+    http.expectOne(r => r.url === API_URL + '/plaques/nearby').flush([dickens]);
+    harness.detectChanges();
+  }
+
+  function page(): HTMLElement {
+    return harness.routeNativeElement as HTMLElement;
+  }
+
+  function expectDefaultView(map: Nearby, centre: L.LatLng) {
+    expect(map.selected).toBeNull();
+    expect(map.route).toBeNull();
+    expect(map.routeLayer.getLayers().length).toBe(0);
+    expect(map.sheetOpen).toBeTrue();
+    expect(page().querySelector('.place-card')).toBeNull();
+    expect(page().querySelector('#row-p1')!.getAttribute('aria-current')).toBeNull();
+    expect(map.map.getCenter().distanceTo(centre)).toBeLessThan(1);
+  }
+
+  it('goes back to the default view when the Map link is clicked on the map', async () => {
+    const map = await goTo('/nearby');
+    answerNearby();
+
+    (page().querySelector('#row-p1') as HTMLButtonElement).click();
+    map.userLocation = L.latLng(51.52, -0.12);
+    map.loadRoute();
+    http.expectOne(ROUTING_URL).flush(trip);
+    map.routeLine = [[51.52, -0.12], [51.524, -0.116]];
+    const zoomedToRoute = new Promise(resolve => map.map.once('moveend', resolve));
+    map.startWalking();
+    await zoomedToRoute;
+    harness.detectChanges();
+    expect(map.routeLayer.getLayers().length).toBe(2);
+    expect(map.sheetOpen).toBeFalse();
+
+    expect(await goTo('/nearby')).toBe(map);
+    answerNearby();
+    expectDefaultView(map, LONDON);
+  });
+
+  it('goes back to the default view after a Directions link, and the back button returns to the route', async () => {
+    const map = await goTo('/nearby?plaque=p1&directions=1');
+    http.expectOne(API_URL + '/plaques/p1?view=false').flush(dickens);
+    answerNearby();
+    http.expectOne(ROUTING_URL).flush(trip);
+    harness.detectChanges();
+    expect(page().querySelector('.route-time')).toBeTruthy();
+
+    await goTo('/nearby');
+    answerNearby();
+    expectDefaultView(map, LONDON);
+
+    const wentBack = firstValueFrom(TestBed.inject(Router).events.pipe(filter(event => event instanceof NavigationEnd)));
+    TestBed.inject(Location).back();
+    await wentBack;
+    http.expectOne(API_URL + '/plaques/p1?view=false').flush(dickens);
+    answerNearby();
+    http.expectOne(ROUTING_URL).flush(trip);
+    harness.detectChanges();
+    expect(map.selected._id).toBe('p1');
+    expect(page().querySelector('.route-time')).toBeTruthy();
+  });
+
+  it('centres on the user when location is already allowed', async () => {
+    permission.and.resolveTo({ state: 'granted' } as PermissionStatus);
+    const map = await goTo('/nearby');
+    answerNearby();
+    map.selectPlaque(dickens);
+    map.map.setView(LONDON, 12, { animate: false });
+
+    await goTo('/nearby');
+    answerNearby();
+    expectDefaultView(map, L.latLng(51.52, -0.12));
+    expect(page().textContent).toContain('Plaques near you');
+  });
+
+  it('ignores a plaque that was still loading when the Map link was clicked', async () => {
+    const map = await goTo('/nearby?plaque=p1');
+    const late = http.expectOne(API_URL + '/plaques/p1?view=false');
+
+    await goTo('/nearby');
+    answerNearby();
+    expect(late.cancelled).toBeTrue();
+    expectDefaultView(map, LONDON);
+  });
 });

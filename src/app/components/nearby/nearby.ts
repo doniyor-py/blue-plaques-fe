@@ -1,7 +1,7 @@
 import { Component, AfterViewInit, OnDestroy, ViewChild, ElementRef, Injector, afterNextRender, ChangeDetectionStrategy } from '@angular/core';
 import { DatePipe, DecimalPipe, SlicePipe, TitleCasePipe } from '@angular/common';
-import { ActivatedRoute, RouterLink } from '@angular/router';
-import { timeout, TimeoutError } from 'rxjs';
+import { ActivatedRoute, NavigationEnd, Router, RouterLink } from '@angular/router';
+import { Subscription, filter, timeout, TimeoutError } from 'rxjs';
 import * as L from 'leaflet';
 import { PlaqueService } from '../../services/plaque-service';
 import { RouteService } from '../../services/route-service';
@@ -48,9 +48,15 @@ export class Nearby implements AfterViewInit, OnDestroy {
   error: string = '';
   locationPermission: string = '';
 
+  navigations?: Subscription;
+  linkRequest?: Subscription;
+  nearbyRequest?: Subscription;
+  routeRequest?: Subscription;
+
   constructor(private plaqueService: PlaqueService,
               private routeService: RouteService,
               private activatedRoute: ActivatedRoute,
+              private router: Router,
               private injector: Injector) {}
 
   ngAfterViewInit() {
@@ -64,15 +70,31 @@ export class Nearby implements AfterViewInit, OnDestroy {
     this.routeLayer.addTo(this.map);
     this.map.on('moveend', () => this.onMapMoved());
 
-    setTimeout(() => {
-      const params = this.activatedRoute.snapshot.queryParamMap;
-      const plaqueId = params.get('plaque');
-      if (plaqueId) {
-        this.openPlaqueFromLink(plaqueId, params.get('directions') === '1');
-      } else {
-        this.startWithoutPrompt();
-      }
-    });
+    // this page stays open when the Map link, the back button or a Directions link points at it again
+    this.navigations = this.router.events.pipe(filter(event => event instanceof NavigationEnd))
+      .subscribe(() => this.openFromUrl());
+    setTimeout(() => this.openFromUrl());
+  }
+
+  openFromUrl() {
+    this.resetView();
+    const params = this.activatedRoute.snapshot.queryParamMap;
+    const plaqueId = params.get('plaque');
+    if (plaqueId) {
+      this.openPlaqueFromLink(plaqueId, params.get('directions') === '1');
+    } else {
+      this.startWithoutPrompt();
+    }
+  }
+
+  resetView() {
+    this.linkRequest?.unsubscribe();
+    this.closePlaque();
+    this.withinWalk = false;
+    this.error = '';
+    this.searchCentre = null;
+    this.showSearchArea = false;
+    this.toggleSheet(true);
   }
 
   async startWithoutPrompt() {
@@ -83,13 +105,14 @@ export class Nearby implements AfterViewInit, OnDestroy {
       this.locationPermission = 'prompt';
     }
     if (this.locationPermission === 'granted') {
-      this.locateMe();
+      this.getUserLocation(() => this.showArea(this.userLocation!, 16), () => this.showArea(LONDON, 15));
     } else {
-      this.searchHere();
+      this.showArea(LONDON, 15);
     }
   }
 
   ngOnDestroy() {
+    this.navigations?.unsubscribe();
     this.map?.remove();
   }
 
@@ -101,10 +124,7 @@ export class Nearby implements AfterViewInit, OnDestroy {
 
   locateMe() {
     this.getUserLocation(
-      () => {
-        this.map.setView(this.userLocation!, 16);
-        this.searchHere();
-      },
+      () => this.showArea(this.userLocation!, 16),
       () => {
         if (!this.searchCentre) { this.searchHere(); }
       }
@@ -160,6 +180,12 @@ export class Nearby implements AfterViewInit, OnDestroy {
 
   // ---------- plaques on the map ----------
 
+  // without animation, so searchHere reads the new centre rather than the one the map is leaving
+  showArea(centre: L.LatLngExpression, zoom: number) {
+    this.map.setView(centre, zoom, { animate: false });
+    this.searchHere();
+  }
+
   searchHere() {
     const centre = this.map.getCenter();
     this.searchCentre = centre;
@@ -167,7 +193,8 @@ export class Nearby implements AfterViewInit, OnDestroy {
     this.showSearchArea = false;
     this.loading = true;
 
-    this.plaqueService.getNearby(centre.lat, centre.lng, this.visibleRadius(), 50).subscribe({
+    this.nearbyRequest?.unsubscribe();
+    this.nearbyRequest = this.plaqueService.getNearby(centre.lat, centre.lng, this.visibleRadius(), 50).subscribe({
       next: (response) => {
         this.plaques = response;
         this.drawMarkers();
@@ -266,12 +293,11 @@ export class Nearby implements AfterViewInit, OnDestroy {
   }
 
   openPlaqueFromLink(id: string, withDirections: boolean) {
-    this.plaqueService.getPlaque(id, false).subscribe({
+    this.linkRequest = this.plaqueService.getPlaque(id, false).subscribe({
       next: (plaque) => {
         const [lng, lat] = plaque.location.coordinates;
         this.selected = plaque;
-        this.map.setView([lat, lng], 16);
-        this.searchHere();
+        this.showArea([lat, lng], 16);
         if (withDirections) { this.startDirections(); }
       },
       error: () => {
@@ -293,13 +319,14 @@ export class Nearby implements AfterViewInit, OnDestroy {
   }
 
   loadRoute() {
+    if (!this.selected) { return; }
     const [lng, lat] = this.selected.location.coordinates;
     this.routeLoading = true;
     this.error = '';
 
     const request = this.routeService.getWalkingRoute(this.userLocation!.lat, this.userLocation!.lng, lat, lng)
       .pipe(timeout(15000));
-    request.subscribe({
+    this.routeRequest = request.subscribe({
       next: (response) => {
         const leg = response.trip.legs[0];
         const seconds = response.trip.summary.time;
@@ -332,6 +359,8 @@ export class Nearby implements AfterViewInit, OnDestroy {
   }
 
   clearRoute() {
+    this.routeRequest?.unsubscribe();
+    this.routeLoading = false;
     this.routeLayer.clearLayers();
     this.route = null;
     this.routeLine = [];

@@ -1,5 +1,7 @@
 import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import { App } from './app';
+import { appConfig } from './app.config';
 import { testProviders } from './testing/test-providers';
 
 describe('App', () => {
@@ -23,5 +25,11 @@ describe('App', () => {
     expect(page.querySelector('app-navigation')).toBeTruthy();
     expect(page.querySelector('main#main-content')).toBeTruthy();
     expect(page.querySelector('app-footer footer')).toBeTruthy();
+  });
+
+  it('should let a link to the page that is already open reach that page', () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: appConfig.providers });
+    expect(TestBed.inject(Router).onSameUrlNavigation).toBe('reload');
   });
 });
