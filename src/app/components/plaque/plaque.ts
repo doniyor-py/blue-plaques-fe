@@ -7,6 +7,7 @@ import { VisitService } from '../../services/visit-service';
 import { AuthService } from '../../services/auth-service';
 import { UserService } from '../../services/user-service';
 import { ReportService } from '../../services/report-service';
+import { LocationService } from '../../services/location-service';
 import { PlaquePhotos } from '../plaque-photos/plaque-photos';
 import { PlaqueRoundel } from '../plaque-roundel/plaque-roundel';
 import { plaqueName, categoryLabel, plaqueColour, initials, CATEGORY_LABELS } from '../../plaque-text';
@@ -79,6 +80,7 @@ export class Plaque implements OnInit {
               private formBuilder: FormBuilder,
               private userService: UserService,
               private reportService: ReportService,
+              private locationService: LocationService,
               private router: Router,
               private injector: Injector,
               private titleService: Title,
@@ -169,19 +171,16 @@ export class Plaque implements OnInit {
 
   async loadWalkTime() {
     const coordinates = this.plaque?.location?.coordinates;
-    if (!coordinates || !navigator.geolocation || !navigator.permissions) { return; }
-    try {
-      const status = await navigator.permissions.query({ name: 'geolocation' });
-      if (status.state !== 'granted') { return; }
-    } catch {
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(position => {
-      const metres = this.distance(position.coords.latitude, position.coords.longitude, coordinates[1], coordinates[0]);
-      this.walkMinutes = Math.max(1, Math.ceil(metres / 80));
-      this.walkKm = (metres / 1000).toFixed(1);
-      this.arriveAt = new Date(Date.now() + this.walkMinutes * 60000);
-    }, () => this.walkMinutes = null, { maximumAge: 300000 });
+    if (!coordinates || await this.locationService.permission() !== 'granted') { return; }
+    this.locationService.locate({ maximumAge: 300000 }).subscribe({
+      next: (position) => {
+        const metres = this.distance(position.coords.latitude, position.coords.longitude, coordinates[1], coordinates[0]);
+        this.walkMinutes = Math.max(1, Math.ceil(metres / 80));
+        this.walkKm = (metres / 1000).toFixed(1);
+        this.arriveAt = new Date(Date.now() + this.walkMinutes * 60000);
+      },
+      error: () => this.walkMinutes = null
+    });
   }
 
   private distance(lat1: number, lng1: number, lat2: number, lng2: number): number {

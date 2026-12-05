@@ -5,11 +5,19 @@ import { Subscription, filter, timeout, TimeoutError } from 'rxjs';
 import * as L from 'leaflet';
 import { PlaqueService } from '../../services/plaque-service';
 import { RouteService } from '../../services/route-service';
+import { LocationService, LocationProblem } from '../../services/location-service';
 import { decodePolyline } from '../../services/polyline';
 import { DurationPipe } from '../../pipes/duration-pipe';
 import { plaqueColour, street, categoryLabel } from '../../plaque-text';
 
 const LONDON = L.latLng(51.5074, -0.1278);
+
+const LOCATION_PROBLEMS: Record<LocationProblem, string> = {
+  unsupported: 'Your browser cannot share its location.',
+  denied: 'Location is turned off for this site. You can still browse the map, or allow location in your browser settings.',
+  timeout: 'Finding your location took too long. Please try again.',
+  unavailable: 'Your location is not available right now. You can still browse the map.'
+};
 
 const MARKER_LETTERS: Record<string, string> = { blue: 'B', green: 'G', black: 'K', brown: 'Br' };
 
@@ -55,6 +63,7 @@ export class Nearby implements AfterViewInit, OnDestroy {
 
   constructor(private plaqueService: PlaqueService,
               private routeService: RouteService,
+              private locationService: LocationService,
               private activatedRoute: ActivatedRoute,
               private router: Router,
               private injector: Injector) {}
@@ -98,12 +107,7 @@ export class Nearby implements AfterViewInit, OnDestroy {
   }
 
   async startWithoutPrompt() {
-    try {
-      const status = await navigator.permissions.query({ name: 'geolocation' });
-      this.locationPermission = status.state;
-    } catch {
-      this.locationPermission = 'prompt';
-    }
+    this.locationPermission = await this.locationService.permission();
     if (this.locationPermission === 'granted') {
       this.getUserLocation(() => this.showArea(this.userLocation!, 16), () => this.showArea(LONDON, 15));
     } else {
@@ -132,27 +136,21 @@ export class Nearby implements AfterViewInit, OnDestroy {
   }
 
   getUserLocation(onSuccess: () => void, onFail?: () => void) {
-    if (!navigator.geolocation) {
-      this.error = 'Your browser cannot share its location.';
-      onFail?.();
-      return;
-    }
     this.locating = true;
     this.error = '';
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
+    this.locationService.locate({ enableHighAccuracy: false, timeout: 15000, maximumAge: 60000 }).subscribe({
+      next: (position) => {
         this.locating = false;
         this.setUserLocation(L.latLng(position.coords.latitude, position.coords.longitude));
         onSuccess();
       },
-      (geoError) => {
+      error: (problem: LocationProblem) => {
         this.locating = false;
-        this.error = this.describeGeoError(geoError);
-        if (geoError.code === geoError.PERMISSION_DENIED) { this.locationPermission = 'denied'; }
+        this.error = LOCATION_PROBLEMS[problem];
+        if (problem === 'denied') { this.locationPermission = 'denied'; }
         onFail?.();
-      },
-      { enableHighAccuracy: false, timeout: 15000, maximumAge: 60000 }
-    );
+      }
+    });
   }
 
   setUserLocation(latlng: L.LatLng) {
@@ -166,16 +164,6 @@ export class Nearby implements AfterViewInit, OnDestroy {
         zIndexOffset: 1000
       }).bindTooltip('You are here').addTo(this.map);
     }
-  }
-
-  describeGeoError(geoError: GeolocationPositionError): string {
-    if (geoError.code === geoError.PERMISSION_DENIED) {
-      return 'Location is turned off for this site. You can still browse the map, or allow location in your browser settings.';
-    }
-    if (geoError.code === geoError.TIMEOUT) {
-      return 'Finding your location took too long. Please try again.';
-    }
-    return 'Your location is not available right now. You can still browse the map.';
   }
 
   // ---------- plaques on the map ----------
