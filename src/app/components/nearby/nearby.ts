@@ -2,7 +2,9 @@ import { Component, AfterViewInit, OnDestroy, ViewChild, ElementRef, Injector, a
 import { DatePipe, DecimalPipe, SlicePipe, TitleCasePipe } from '@angular/common';
 import { ActivatedRoute, NavigationEnd, Router, RouterLink } from '@angular/router';
 import { Subscription, filter, timeout, TimeoutError } from 'rxjs';
-import * as L from 'leaflet';
+// the default import is Leaflet's own L object, which leaflet.markercluster extends; "* as L" would be a copy without it
+import L from 'leaflet';
+import 'leaflet.markercluster';
 import { PlaqueService } from '../../services/plaque-service';
 import { RouteService } from '../../services/route-service';
 import { LocationService, LocationProblem } from '../../services/location-service';
@@ -32,7 +34,16 @@ export class Nearby implements AfterViewInit, OnDestroy {
   @ViewChild('mapContainer') mapContainer!: ElementRef<HTMLDivElement>;
 
   map!: L.Map;
-  plaqueLayer = L.layerGroup();
+  plaqueLayer = L.markerClusterGroup({
+    showCoverageOnHover: false,
+    maxClusterRadius: 40,
+    iconCreateFunction: (cluster) => L.divIcon({
+      className: 'plaque-cluster-icon',
+      html: `<span class="plaque-cluster">${cluster.getChildCount()}`
+            + '<span class="visually-hidden"> plaques</span></span>',
+      iconSize: [44, 44]
+    })
+  });
   routeLayer = L.layerGroup();
   markersById = new Map<string, { marker: L.Marker; plaque: any }>();
   youMarker: L.Marker | null = null;
@@ -215,6 +226,7 @@ export class Nearby implements AfterViewInit, OnDestroy {
     if (this.selected && !this.markersById.has(this.selected._id)) {
       this.addMarker(this.selected);
     }
+    this.plaqueLayer.addLayers([...this.markersById.values()].map(({ marker }) => marker));
     this.updateHighlight();
   }
 
@@ -222,8 +234,7 @@ export class Nearby implements AfterViewInit, OnDestroy {
     const [lng, lat] = plaque.location.coordinates;        // GeoJSON order: [lng, lat]
     const marker = L.marker([lat, lng], { icon: this.markerIcon(plaque, false), title: this.titleOf(plaque) })
       .bindTooltip(this.textElement(this.titleOf(plaque)))
-      .on('click', () => this.selectPlaque(plaque, true))
-      .addTo(this.plaqueLayer);
+      .on('click', () => this.selectPlaque(plaque, true));
     this.markersById.set(plaque._id, { marker: marker, plaque: plaque });
   }
 
@@ -267,10 +278,8 @@ export class Nearby implements AfterViewInit, OnDestroy {
     if (fromMarker) {
       afterNextRender(() => document.getElementById('row-' + plaque._id)?.scrollIntoView({ block: 'nearest' }),
                       { injector: this.injector });
-    }
-    const [lng, lat] = plaque.location.coordinates;
-    if (!this.map.getBounds().contains([lat, lng])) {
-      this.map.panTo([lat, lng]);
+    } else {
+      this.plaqueLayer.zoomToShowLayer(this.markersById.get(plaque._id)!.marker);
     }
   }
 

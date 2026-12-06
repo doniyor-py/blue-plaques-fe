@@ -114,8 +114,8 @@ describe('Nearby', () => {
     http.expectOne(r => r.url === API_URL + '/plaques/nearby').flush(near);
     fixture.detectChanges();
 
-    const icons = [...page.querySelectorAll('.plaque-marker')].map(icon => icon.textContent);
-    expect(icons).toEqual(['B', 'Br']);
+    const letters = ['p1', 'p2'].map(id => component.markersById.get(id)!.marker.getElement()!.textContent);
+    expect(letters).toEqual(['B', 'Br']);
     expect(page.querySelector('#row-p1')!.textContent).toContain('Charles Dickens');
     expect(page.querySelector('#row-p1')!.textContent).toContain('48 Doughty Street · Camden · Writers');
     expect(page.querySelector('#row-p2')!.textContent).toContain('Camden');
@@ -129,6 +129,37 @@ describe('Nearby', () => {
     fixture.detectChanges();
     expect(page.querySelector('#row-p1')!.classList).toContain('selected');
     expect(page.querySelector('.plaque-marker.selected')!.textContent).toBe('B');
+  });
+
+  const sameStreet = ['p1', 'p2', 'p3'].map((id, i) => ({
+    _id: id, title: 'Plaque ' + id, colour: 'blue', borough: 'Camden',
+    location: { type: 'Point', coordinates: [-0.12 + i * 0.00002, 51.5] }, distance_m: 400, walking_minutes: 6
+  }));
+
+  it('groups plaques that are close together, but leaves the "you" marker out', async () => {
+    getLocation.and.callFake((success: PositionCallback) =>
+      success({ coords: { latitude: 51.5, longitude: -0.12 } } as GeolocationPosition));
+    const page = await openMap('granted');
+    http.expectOne(r => r.url === API_URL + '/plaques/nearby').flush(sameStreet);
+    fixture.detectChanges();
+
+    expect(page.querySelector('.plaque-cluster')!.textContent).toBe('3 plaques');
+    expect(page.querySelectorAll('.plaque-marker').length).toBe(0);
+    expect(component.plaqueLayer.hasLayer(component.youMarker!)).toBeFalse();
+    expect(component.map.hasLayer(component.youMarker!)).toBeTrue();
+  });
+
+  it('zooms in to show a plaque chosen from the list, even inside a cluster', async () => {
+    const page = await openMap('prompt');
+    http.expectOne(r => r.url === API_URL + '/plaques/nearby').flush(sameStreet);
+    fixture.detectChanges();
+    const zoomToShow = spyOn(component.plaqueLayer, 'zoomToShowLayer');
+
+    (page.querySelector('#row-p3') as HTMLButtonElement).click();
+    expect(zoomToShow).toHaveBeenCalledOnceWith(component.markersById.get('p3')!.marker);
+
+    component.markersById.get('p1')!.marker.fire('click');
+    expect(zoomToShow).toHaveBeenCalledTimes(1);
   });
 
   it('shows only plaques within a 15 minute walk when that chip is on', async () => {
@@ -168,6 +199,7 @@ describe('Nearby', () => {
     start.click();
     fixture.detectChanges();
     expect(component.routeLayer.getLayers().length).toBe(2);
+    expect(component.plaqueLayer.getLayers().length).toBe(2);
     expect(page.textContent).toContain('The route is shown on the map.');
   });
 
