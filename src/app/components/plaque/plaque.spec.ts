@@ -47,7 +47,7 @@ describe('Plaque page', () => {
       .flush({ total: visits.length, page: 1, pages: 1, visits });
   }
 
-  async function openPlaque(loggedIn: boolean): Promise<HTMLElement> {
+  async function openPlaque(loggedIn: boolean, response: object = plaque): Promise<HTMLElement> {
     if (loggedIn) {
       localStorage.setItem('token', userToken);
     }
@@ -55,7 +55,7 @@ describe('Plaque page', () => {
     if (loggedIn) {
       http.expectOne(API_URL + '/users/me').flush({ username: 'user0', favourites: [] });
     }
-    http.expectOne(API_URL + '/plaques/p1').flush(plaque);
+    http.expectOne(API_URL + '/plaques/p1').flush(response);
     answerVisits([someoneElsesVisit]);
     harness.detectChanges();
     http.expectOne(API_URL + '/plaques/p1/photos').flush([]);
@@ -165,6 +165,97 @@ describe('Plaque page', () => {
     expect(crumbs).toEqual(['Browse plaques', 'Camden', 'Charles Dickens']);
     expect(page.querySelector('nav[aria-label="Breadcrumb"] a[href="/plaques?borough=Camden"]')).toBeTruthy();
     expect(page.querySelector('[aria-current="page"]')!.textContent).toContain('Charles Dickens');
+  });
+
+  describe('walking time', () => {
+    const located = { ...plaque, location: { type: 'Point', coordinates: [-0.1166, 51.5235] } };
+    const about750mSouth = { coords: { latitude: 51.5167, longitude: -0.1166 } } as GeolocationPosition;
+    let locate: jasmine.Spy;
+
+    function locationAnswers(answer: (success: PositionCallback, failure: PositionErrorCallback) => void) {
+      locate.and.callFake((success: PositionCallback, failure?: PositionErrorCallback | null) => answer(success, failure!));
+    }
+
+    function refusal(code: number): GeolocationPositionError {
+      return { code, PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3, message: '' } as GeolocationPositionError;
+    }
+
+    async function openWithPermission(state: PermissionState): Promise<HTMLElement> {
+      spyOn(navigator.permissions, 'query').and.resolveTo({ state } as PermissionStatus);
+      const page = await openPlaque(false, located);
+      await new Promise(resolve => setTimeout(resolve));
+      harness.detectChanges();
+      return page;
+    }
+
+    beforeEach(() => {
+      locate = spyOn(navigator.geolocation, 'getCurrentPosition');
+    });
+
+    it('offers "See walking time" until the location is shared, then shows the walk', async () => {
+      locationAnswers(success => success(about750mSouth));
+      const page = await openWithPermission('prompt');
+      expect(locate).not.toHaveBeenCalled();
+      expect(page.querySelectorAll('.walk-button').length).toBe(2);
+
+      buttonCalled(page, 'See walking time').click();
+      harness.detectChanges();
+
+      expect(page.querySelector('.walk-button')).toBeNull();
+      expect(page.querySelector('.walk-inline')!.textContent).toContain('10 min walk · 0.8 km');
+      expect(page.querySelector('.walk')!.textContent).toContain('10 min walk');
+      expect(document.activeElement!.classList).toContain('walk-result');
+    });
+
+    it('says why instead of leaving the button there when location is refused', async () => {
+      locationAnswers((_success, failure) => failure(refusal(1)));
+      const page = await openWithPermission('prompt');
+      buttonCalled(page, 'See walking time').click();
+      harness.detectChanges();
+
+      expect(page.querySelector('.walk-button')).toBeNull();
+      expect(page.querySelector('.walk-inline')!.textContent).toContain('Location is turned off for this site');
+    });
+
+    it('says the location is not available when it cannot be found', async () => {
+      locationAnswers((_success, failure) => failure(refusal(2)));
+      const page = await openWithPermission('denied');
+      buttonCalled(page, 'See walking time').click();
+      harness.detectChanges();
+
+      expect(page.querySelector('.walk-button')).toBeNull();
+      expect(page.querySelector('.walk')!.textContent).toContain("Your location isn't available right now");
+    });
+
+    it('gives up after 30 seconds when the browser never answers', async () => {
+      const page = await openWithPermission('prompt');
+      jasmine.clock().install();
+      try {
+        buttonCalled(page, 'See walking time').click();
+        harness.detectChanges();
+        expect(buttonCalled(page, 'Finding your location…').disabled).toBeTrue();
+
+        jasmine.clock().tick(30000);
+        harness.detectChanges();
+      } finally {
+        jasmine.clock().uninstall();
+      }
+      expect(page.querySelector('.walk-button')).toBeNull();
+      expect(page.querySelector('.walk-inline')!.textContent).toContain("Your location isn't available right now");
+    });
+
+    it('shows the walk straight away when location is already allowed', async () => {
+      locationAnswers(success => success(about750mSouth));
+      const page = await openWithPermission('granted');
+      expect(page.querySelector('.walk-button')).toBeNull();
+      expect(page.querySelector('.walk')!.textContent).toContain('10 min walk');
+    });
+
+    it('falls back to the button when an allowed location cannot be found', async () => {
+      locationAnswers((_success, failure) => failure(refusal(3)));
+      const page = await openWithPermission('granted');
+      expect(buttonCalled(page, 'See walking time')).toBeTruthy();
+    });
   });
 
   it('sends a visitor who is not logged in to the login page', async () => {

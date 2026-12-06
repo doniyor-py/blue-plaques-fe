@@ -2,6 +2,7 @@ import { Component, OnInit, Injector, ViewChild, afterNextRender, ChangeDetectio
 import { Location, DatePipe, DecimalPipe, formatDate } from '@angular/common';
 import { ActivatedRoute, RouterLink, Router } from '@angular/router';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { Subscription, timeout } from 'rxjs';
 import { PlaqueService } from '../../services/plaque-service';
 import { VisitService } from '../../services/visit-service';
 import { AuthService } from '../../services/auth-service';
@@ -53,7 +54,10 @@ export class Plaque implements OnInit {
   reportError: string = '';
   reportSending: boolean = false;
 
-  // walking time, only when the browser already has permission to share the location
+  // worked out straight away when location is already allowed, otherwise when the user asks
+  walkStatus: 'hidden' | 'offer' | 'locating' | 'known' | 'problem' = 'hidden';
+  walkProblem: string = '';
+  walkRequest?: Subscription;
   walkMinutes: number | null = null;
   walkKm: string = '';
   arriveAt: Date | null = null;
@@ -122,6 +126,8 @@ export class Plaque implements OnInit {
     this.visitError = '';
     this.showReportForm = false;
     this.reportError = '';
+    this.walkRequest?.unsubscribe();
+    this.walkStatus = 'hidden';
     this.walkMinutes = null;
 
     if (this.authService.isLoggedIn()) {
@@ -170,17 +176,52 @@ export class Plaque implements OnInit {
   }
 
   async loadWalkTime() {
-    const coordinates = this.plaque?.location?.coordinates;
-    if (!coordinates || await this.locationService.permission() !== 'granted') { return; }
-    this.locationService.locate({ maximumAge: 300000 }).subscribe({
+    if (!this.plaque?.location?.coordinates) { return; }
+    if (await this.locationService.permission() === 'granted') {
+      this.findWalkTime(false);
+    } else {
+      this.walkStatus = 'offer';
+    }
+  }
+
+  seeWalkTime() {
+    this.walkStatus = 'locating';
+    this.findWalkTime(true);
+  }
+
+  private findWalkTime(asked: boolean) {
+    const [lng, lat] = this.plaque.location.coordinates;
+    this.walkRequest?.unsubscribe();
+    // the browser's own timeout only starts once the user answers its prompt
+    this.walkRequest = this.locationService.locate({ timeout: 15000, maximumAge: 300000 }).pipe(timeout(30000)).subscribe({
       next: (position) => {
-        const metres = this.distance(position.coords.latitude, position.coords.longitude, coordinates[1], coordinates[0]);
+        const metres = this.distance(position.coords.latitude, position.coords.longitude, lat, lng);
         this.walkMinutes = Math.max(1, Math.ceil(metres / 80));
         this.walkKm = (metres / 1000).toFixed(1);
         this.arriveAt = new Date(Date.now() + this.walkMinutes * 60000);
+        this.walkStatus = 'known';
+        if (asked) { this.focusWalkResult(); }
       },
-      error: () => this.walkMinutes = null
+      error: (problem) => {
+        if (!asked) {
+          this.walkStatus = 'offer';
+          return;
+        }
+        this.walkProblem = problem === 'denied'
+          ? "Location is turned off for this site, so the walking time can't be shown."
+          : "Your location isn't available right now, so the walking time can't be shown.";
+        this.walkStatus = 'problem';
+        this.focusWalkResult();
+      }
     });
+  }
+
+  // the button that was pressed has gone, so focus what replaced it
+  private focusWalkResult() {
+    afterNextRender(() => {
+      if (document.activeElement !== document.body) { return; }
+      [...document.querySelectorAll<HTMLElement>('.walk-result')].find(result => result.offsetParent)?.focus();
+    }, { injector: this.injector });
   }
 
   private distance(lat1: number, lng1: number, lat2: number, lng2: number): number {

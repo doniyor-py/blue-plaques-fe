@@ -69,21 +69,48 @@
               <button type="button" class="link-button" (click)="scrollToNotes()">No reviews yet</button>
             }
           </p>
-          @if (walkMinutes !== null) {
-            <p class="walk-inline d-lg-none">
-              <strong>{{ walkMinutes }} min</strong> walk · {{ walkKm }} km · arrive {{ arriveAt | date:'HH:mm' }}
-            </p>
+          @if (walkStatus !== 'hidden') {
+            <div class="walk-inline d-lg-none">
+              @if (walkStatus === 'known') {
+                <p class="walk-result" tabindex="-1">
+                  <strong>{{ walkMinutes }} min</strong> walk · {{ walkKm }} km · arrive {{ arriveAt | date:'HH:mm' }}
+                </p>
+              } @else if (walkStatus === 'problem') {
+                <p class="walk-result small text-muted" tabindex="-1">{{ walkProblem }}</p>
+              } @else {
+                <button type="button" class="btn btn-link walk-button bg-transparent border-0" (click)="seeWalkTime()" [disabled]="walkStatus === 'locating'">
+                  <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+                    <circle cx="9" cy="2.5" r="1.25" /><path d="M6 14l2-5 2 2v3M8 9l.5-3.5L6 7l-1 2.5M8.5 5.5l2 2.5 2 .5" />
+                  </svg>
+                  {{ walkStatus === 'locating' ? 'Finding your location…' : 'See walking time' }}
+                </button>
+              }
+            </div>
           }
         </div>
       </header>
 
       <!-- desktop: a sticky column on the right; phone: a bar fixed to the bottom of the screen -->
       <aside class="actions" aria-label="Plaque actions">
-        @if (walkMinutes !== null) {
+        @if (walkStatus !== 'hidden') {
           <div class="walk d-none d-lg-block">
             <p class="label mb-1">From your location</p>
-            <p class="walk-time"><strong>{{ walkMinutes }} min</strong> walk</p>
-            <p class="small text-muted">{{ walkKm }} km · arrive {{ arriveAt | date:'HH:mm' }}</p>
+            @if (walkStatus === 'known') {
+              <div class="walk-result" tabindex="-1">
+                <p class="walk-time"><strong>{{ walkMinutes }} min</strong> walk</p>
+                <p class="small text-muted">{{ walkKm }} km · arrive {{ arriveAt | date:'HH:mm' }}</p>
+              </div>
+            } @else if (walkStatus === 'problem') {
+              <p class="walk-result small text-muted" tabindex="-1">{{ walkProblem }}</p>
+            } @else {
+              <button type="button" class="btn btn-link walk-button bg-transparent border-0 px-0 mb-3" (click)="seeWalkTime()"
+                      [disabled]="walkStatus === 'locating'">
+                <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+                  <circle cx="9" cy="2.5" r="1.25" /><path d="M6 14l2-5 2 2v3M8 9l.5-3.5L6 7l-1 2.5M8.5 5.5l2 2.5 2 .5" />
+                </svg>
+                {{ walkStatus === 'locating' ? 'Finding your location…' : 'See walking time' }}
+              </button>
+            }
           </div>
         }
         <div class="action-buttons">
