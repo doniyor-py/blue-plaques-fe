@@ -17,10 +17,6 @@
   margin-bottom: 1.5rem;
 }
 
-.story {
-  color: var(--green-900);
-}
-
 .intro {
   max-width: 34em;
   color: var(--muted);

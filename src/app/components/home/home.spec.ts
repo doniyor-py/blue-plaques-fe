@@ -41,7 +41,8 @@ describe('Home', () => {
   it('should show the counts, the featured plaque and the cards', () => {
     answerStartingRequests();
     const page = fixture.nativeElement as HTMLElement;
-    expect(page.querySelector('.eyebrow')?.textContent).toContain('3,375 plaques · 33 London boroughs');
+    expect(page.querySelector('.intro')?.textContent?.replace(/\s+/g, ' ').trim())
+      .toBe('Explore 3,375 commemorative plaques across 33 London boroughs: find those near you, walk to them, and keep a record of the ones you\'ve visited.');
     expect(page.querySelector('.roundel-name')?.textContent).toContain('Charles Dickens');
     expect(page.querySelector('.roundel-years')?.textContent).toContain('1812–1870');
     expect(page.querySelector('.roundel-role')?.textContent).toContain('novelist lived here');
@@ -49,6 +50,18 @@ describe('Home', () => {
     expect(page.querySelectorAll('app-plaque-card').length).toBe(1);
     expect(page.querySelector('app-plaque-card .rating')!.textContent).toContain('4.6');
     expect(page.querySelector('app-plaque-card .rating')!.textContent).toContain('12 reviews');
+  });
+
+  it('should keep the intro a whole sentence until both counts have loaded', () => {
+    const page = fixture.nativeElement as HTMLElement;
+    const intro = () => page.querySelector('.intro')!.textContent!.replace(/\s+/g, ' ').trim();
+    const withoutCounts = 'Explore London\'s commemorative plaques: find those near you, walk to them, and keep a record of the ones you\'ve visited.';
+    expect(intro()).toBe(withoutCounts);
+    http.expectOne(req => req.url.endsWith('/plaques/search') && req.params.get('ps') === '4')
+      .flush({ total: 3375, pages: 844, page: 1, plaques: [dickens] });
+    fixture.detectChanges();
+    expect(intro()).toBe(withoutCounts);
+    expect(page.querySelector('h1')!.children.length).toBe(0);
   });
 
   it('should link each category chip to the browse page', () => {

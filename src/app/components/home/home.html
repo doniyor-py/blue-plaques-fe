@@ -1,16 +1,17 @@
 <section class="container hero">
   <div class="row align-items-center gy-5">
     <div class="col-lg-7">
-      <p class="label eyebrow">
-        @if (total !== null && boroughCount !== null) {
-          {{ total | number }} plaques · {{ boroughCount }} London boroughs
-        }
-      </p>
       <h1 class="display-1 hero-title">
-        Every London street has a <span class="story">story</span> fixed to its wall.
+        Every London street has a story fixed to its wall.
       </h1>
       <p class="intro">
-        Find the commemorative plaques near you, walk to them, and keep a record of the ones you've visited.
+        Explore
+        @if (total !== null && boroughCount !== null) {
+          {{ total | number }} commemorative plaques across {{ boroughCount }} London boroughs:
+        } @else {
+          London's commemorative plaques:
+        }
+        find those near you, walk to them, and keep a record of the ones you've visited.
       </p>
 
       <div class="hero-actions">
