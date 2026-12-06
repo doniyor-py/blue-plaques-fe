@@ -157,10 +157,6 @@
             <dd class="inscription">“{{ plaque.inscription }}”</dd>
           </div>
           <div>
-            <dt class="label">Address</dt>
-            <dd>{{ plaque.address || 'Unknown' }}</dd>
-          </div>
-          <div>
             <dt class="label">Borough</dt>
             <dd><a routerLink="/plaques" [queryParams]="{ borough: plaque.borough }">{{ plaque.borough }}</a></dd>
           </div>
@@ -174,7 +170,7 @@
           </div>
         </dl>
 
-        @if (plaque.people?.length) {
+        @if (plaque.people?.length > 1) {
           <section class="block" aria-labelledby="people-heading">
             <h2 id="people-heading" class="h3">People on this plaque</h2>
             <ul class="people">

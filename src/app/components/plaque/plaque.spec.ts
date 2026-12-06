@@ -159,6 +159,30 @@ describe('Plaque page', () => {
     expect(page.textContent).toContain('1 visit');
   });
 
+  it('shows the address once, under the title, and not again in the facts', async () => {
+    const page = await openPlaque(false, { ...plaque, address: '48 Doughty Street, Camden, WC1' });
+    expect(page.querySelector('.address')!.textContent).toContain('48 Doughty Street');
+    const facts = [...page.querySelectorAll('.facts dt')].map(dt => dt.textContent!.trim());
+    expect(facts).toEqual(['Inscription', 'Borough', 'Erected', 'Organisation']);
+    expect(page.querySelector('.facts')!.textContent).not.toContain('48 Doughty Street');
+  });
+
+  it('lists the people on the plaque only when there is more than one', async () => {
+    const page = await openPlaque(false, { ...plaque, people: [{ name: 'Charles Dickens', born: 1812, died: 1870 }] });
+    expect(page.querySelector('#people-heading')).toBeNull();
+  });
+
+  it('lists each person when a plaque names several', async () => {
+    const page = await openPlaque(false, { ...plaque, title: 'Gilbert and Sullivan blue plaque', people: [
+      { name: 'W. S. Gilbert', born: 1836, died: 1911, roles: ['music'] },
+      { name: 'Arthur Sullivan', born: 1842, died: 1900, roles: ['music'] }
+    ] });
+    expect(page.querySelector('#people-heading')!.textContent).toContain('People on this plaque');
+    const people = [...page.querySelectorAll('.people li')].map(li =>
+      li.querySelector('strong')!.textContent + ': ' + li.querySelector('.text-muted')!.textContent);
+    expect(people).toEqual(['W. S. Gilbert: 1836–1911 · Musicians', 'Arthur Sullivan: 1842–1900 · Musicians']);
+  });
+
   it('shows a breadcrumb back to the borough', async () => {
     const page = await openPlaque(false);
     const crumbs = [...page.querySelectorAll('nav[aria-label="Breadcrumb"] li')].map(li => li.textContent!.trim());
