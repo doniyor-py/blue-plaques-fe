@@ -27,6 +27,11 @@ describe('App', () => {
     expect(page.querySelector('app-footer footer')).toBeTruthy();
   });
 
+  it('should never let the page scroll sideways', () => {
+    expect(getComputedStyle(document.documentElement).overflowX).toBe('clip');
+    expect(getComputedStyle(document.body).overflowX).toBe('clip');
+  });
+
   it('should let a link to the page that is already open reach that page', () => {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({ providers: appConfig.providers });

@@ -83,6 +83,7 @@
 body {
   font-size: 1rem;
   line-height: 1.5rem;
+  overflow-x: clip;
 }
 
 h1, .h1, h2, .h2, h3, .h3, h4, .h4, h5, .h5, h6, .h6, .display-1 {
@@ -663,6 +664,7 @@ b, strong, .fw-bold { font-weight: 600; }
 
 html {
   scrollbar-gutter: stable;
+  overflow-x: clip;
 }
 
 /* darker background behind the full-size photo dialog */
