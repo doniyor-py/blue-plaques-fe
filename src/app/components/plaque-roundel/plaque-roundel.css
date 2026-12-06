@@ -3,7 +3,7 @@
 }
 
 .big-roundel {
-  --size: min(240px, 70vw);
+  --size: var(--roundel-size, min(240px, 70vw));
   --disc: var(--plaque-blue);
   display: flex;
   flex-direction: column;
@@ -55,7 +55,7 @@
 
 @media (min-width: 992px) {
   .big-roundel {
-    --size: 320px;
+    --size: var(--roundel-size, 320px);
     box-shadow: inset 0 0 0 10px var(--disc), inset 0 0 0 12px var(--surface);
   }
   .roundel-name {
@@ -69,4 +69,14 @@
     font-size: 0.8125rem;
     line-height: 1.125rem;
   }
+}
+
+.big-roundel.compact {
+  box-shadow: inset 0 0 0 calc(var(--size) * 0.04) var(--disc), inset 0 0 0 calc(var(--size) * 0.055) var(--surface);
+}
+
+.compact .roundel-name {
+  font-size: calc(var(--size) * 0.14);
+  line-height: 1.2;
+  -webkit-line-clamp: 3;
 }

@@ -58,15 +58,11 @@
 }
 
 .tile {
+  --roundel-size: 5.5rem;
   display: flex;
   align-items: center;
   justify-content: center;
   background: var(--green-50);
-}
-
-.tile .roundel {
-  width: 3rem;
-  height: 3rem;
 }
 
 .content p {
@@ -124,9 +120,8 @@
     aspect-ratio: 4 / 3;
     border-radius: 0;
   }
-  .tile .roundel {
-    width: 4.5rem;
-    height: 4.5rem;
+  .tile {
+    --roundel-size: 8rem;
   }
   .content {
     padding: 1rem 1.25rem 1.25rem;

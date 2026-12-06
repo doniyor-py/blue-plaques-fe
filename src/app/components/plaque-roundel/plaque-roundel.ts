@@ -9,6 +9,7 @@ import { plaqueName, lifeYears, roleLine, plaqueColour } from '../../plaque-text
 })
 export class PlaqueRoundel {
   @Input() plaque: any = null;
+  @Input() compact: boolean = false;
 
   name(): string { return plaqueName(this.plaque); }
   years(): string { return lifeYears(this.plaque); }

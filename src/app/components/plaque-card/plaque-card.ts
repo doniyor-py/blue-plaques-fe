@@ -1,11 +1,12 @@
 import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { PlaqueRoundel } from '../plaque-roundel/plaque-roundel';
 import { plaqueName, street, categoryLabel } from '../../plaque-text';
 
 @Component({
   selector: 'app-plaque-card',
-  imports: [RouterLink, DecimalPipe],
+  imports: [RouterLink, DecimalPipe, PlaqueRoundel],
   templateUrl: './plaque-card.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './plaque-card.css'

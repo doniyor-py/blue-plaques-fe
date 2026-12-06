@@ -34,10 +34,17 @@ describe('PlaqueCard', () => {
     expect(card.querySelector('.rating')?.textContent).toContain('1 review');
   });
 
-  it('should show a plain tile and "No reviews yet" without photos or ratings', () => {
-    const card = render({ _id: 'p2', title: 'Stone plaque', people: [], photo_thumb: null, rating: null, review_count: 0 });
+  it('should show the plaque\'s own roundel and "No reviews yet" without photos or ratings', () => {
+    const card = render({ _id: 'p2', title: 'Sydney Smith brown plaque', colour: 'brown',
+                          inscription: 'Sydney Smith 1771-1845 author and wit lived here',
+                          people: [{ name: 'Sydney Smith', born: 1771, died: 1845 }],
+                          photo_thumb: null, rating: null, review_count: 0 });
     expect(card.querySelector('img')).toBeNull();
-    expect(card.querySelector('.tile')).toBeTruthy();
+    const tile = card.querySelector('.tile')!;
+    expect(tile.getAttribute('aria-hidden')).toBe('true');
+    expect(tile.querySelector('.roundel-name')?.textContent).toContain('Sydney Smith');
+    expect(tile.querySelector('.roundel-years')).toBeNull();
+    expect((tile.querySelector('.big-roundel') as HTMLElement).style.getPropertyValue('--disc')).toBe('var(--marker-brown)');
     expect(card.querySelector('.rating')?.textContent).toContain('No reviews yet');
   });
 

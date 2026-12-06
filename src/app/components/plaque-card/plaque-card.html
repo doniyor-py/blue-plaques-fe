@@ -3,7 +3,7 @@
     @if (photo()) {
       <img [src]="photo()" alt="" loading="lazy">
     } @else {
-      <div class="tile" aria-hidden="true"><span class="roundel"></span></div>
+      <div class="tile" aria-hidden="true"><app-plaque-roundel [plaque]="plaque" [compact]="true" /></div>
     }
     @if (saved) {
       <button type="button" class="heart-button" (click)="unsave.emit()"
