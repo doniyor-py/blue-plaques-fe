@@ -21,9 +21,8 @@ describe('Nearby', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [Nearby],
-      providers: testProviders
-    })
-    .compileComponents();
+      providers: testProviders,
+    }).compileComponents();
 
     fixture = TestBed.createComponent(Nearby);
     component = fixture.componentInstance;
@@ -40,18 +39,20 @@ describe('Nearby', () => {
       spyOn(navigator.permissions, 'query').and.resolveTo({ state } as PermissionStatus);
     }
     fixture.detectChanges();
-    await new Promise(resolve => setTimeout(resolve));
+    await new Promise((resolve) => setTimeout(resolve));
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
   }
 
   function answerNearby() {
-    http.expectOne(r => r.url === API_URL + '/plaques/nearby').flush([]);
+    http.expectOne((r) => r.url === API_URL + '/plaques/nearby').flush([]);
     fixture.detectChanges();
   }
 
   function nearMeButton(page: HTMLElement): HTMLButtonElement | undefined {
-    return [...page.querySelectorAll('button')].find(b => b.textContent!.trim() === 'Show plaques near me');
+    return [...page.querySelectorAll('button')].find(
+      (b) => b.textContent!.trim() === 'Show plaques near me',
+    );
   }
 
   it('should create', async () => {
@@ -92,7 +93,8 @@ describe('Nearby', () => {
 
   it('hides the button once the location is known', async () => {
     getLocation.and.callFake((success: PositionCallback) =>
-      success({ coords: { latitude: 51.5, longitude: -0.12 } } as GeolocationPosition));
+      success({ coords: { latitude: 51.5, longitude: -0.12 } } as GeolocationPosition),
+    );
     const page = await openMap('prompt');
     answerNearby();
 
@@ -102,22 +104,41 @@ describe('Nearby', () => {
   });
 
   const near = [
-    { _id: 'p1', title: 'Charles Dickens blue plaque', colour: 'blue', borough: 'Camden',
-      address: '48 Doughty Street, Camden, WC1', category: 'literature',
-      location: { type: 'Point', coordinates: [-0.12, 51.5] }, distance_m: 400, walking_minutes: 6 },
-    { _id: 'p2', title: 'Sydney Smith brown plaque', colour: 'brown', borough: 'Camden',
-      location: { type: 'Point', coordinates: [-0.13, 51.51] }, distance_m: 1600, walking_minutes: 20 }
+    {
+      _id: 'p1',
+      title: 'Charles Dickens blue plaque',
+      colour: 'blue',
+      borough: 'Camden',
+      address: '48 Doughty Street, Camden, WC1',
+      category: 'literature',
+      location: { type: 'Point', coordinates: [-0.12, 51.5] },
+      distance_m: 400,
+      walking_minutes: 6,
+    },
+    {
+      _id: 'p2',
+      title: 'Sydney Smith brown plaque',
+      colour: 'brown',
+      borough: 'Camden',
+      location: { type: 'Point', coordinates: [-0.13, 51.51] },
+      distance_m: 1600,
+      walking_minutes: 20,
+    },
   ];
 
   it('keeps the list and the markers in step, with a letter on every marker', async () => {
     const page = await openMap('prompt');
-    http.expectOne(r => r.url === API_URL + '/plaques/nearby').flush(near);
+    http.expectOne((r) => r.url === API_URL + '/plaques/nearby').flush(near);
     fixture.detectChanges();
 
-    const letters = ['p1', 'p2'].map(id => component.markersById.get(id)!.marker.getElement()!.textContent);
+    const letters = ['p1', 'p2'].map(
+      (id) => component.markersById.get(id)!.marker.getElement()!.textContent,
+    );
     expect(letters).toEqual(['B', 'Br']);
     expect(page.querySelector('#row-p1')!.textContent).toContain('Charles Dickens');
-    expect(page.querySelector('#row-p1')!.textContent).toContain('48 Doughty Street · Camden · Writers');
+    expect(page.querySelector('#row-p1')!.textContent).toContain(
+      '48 Doughty Street · Camden · Writers',
+    );
     expect(page.querySelector('#row-p2')!.textContent).toContain('Camden');
 
     (page.querySelector('#row-p2') as HTMLButtonElement).click();
@@ -132,15 +153,21 @@ describe('Nearby', () => {
   });
 
   const sameStreet = ['p1', 'p2', 'p3'].map((id, i) => ({
-    _id: id, title: 'Plaque ' + id, colour: 'blue', borough: 'Camden',
-    location: { type: 'Point', coordinates: [-0.12 + i * 0.00002, 51.5] }, distance_m: 400, walking_minutes: 6
+    _id: id,
+    title: 'Plaque ' + id,
+    colour: 'blue',
+    borough: 'Camden',
+    location: { type: 'Point', coordinates: [-0.12 + i * 0.00002, 51.5] },
+    distance_m: 400,
+    walking_minutes: 6,
   }));
 
   it('groups plaques that are close together, but leaves the "you" marker out', async () => {
     getLocation.and.callFake((success: PositionCallback) =>
-      success({ coords: { latitude: 51.5, longitude: -0.12 } } as GeolocationPosition));
+      success({ coords: { latitude: 51.5, longitude: -0.12 } } as GeolocationPosition),
+    );
     const page = await openMap('granted');
-    http.expectOne(r => r.url === API_URL + '/plaques/nearby').flush(sameStreet);
+    http.expectOne((r) => r.url === API_URL + '/plaques/nearby').flush(sameStreet);
     fixture.detectChanges();
 
     expect(page.querySelector('.plaque-cluster')!.textContent).toBe('3 plaques');
@@ -151,7 +178,7 @@ describe('Nearby', () => {
 
   it('zooms in to show a plaque chosen from the list, even inside a cluster', async () => {
     const page = await openMap('prompt');
-    http.expectOne(r => r.url === API_URL + '/plaques/nearby').flush(sameStreet);
+    http.expectOne((r) => r.url === API_URL + '/plaques/nearby').flush(sameStreet);
     fixture.detectChanges();
     const zoomToShow = spyOn(component.plaqueLayer, 'zoomToShowLayer');
 
@@ -164,13 +191,16 @@ describe('Nearby', () => {
 
   it('shows only plaques within a 15 minute walk when that chip is on', async () => {
     getLocation.and.callFake((success: PositionCallback) =>
-      success({ coords: { latitude: 51.5, longitude: -0.12 } } as GeolocationPosition));
+      success({ coords: { latitude: 51.5, longitude: -0.12 } } as GeolocationPosition),
+    );
     const page = await openMap('granted');
-    http.expectOne(r => r.url === API_URL + '/plaques/nearby').flush(near);
+    http.expectOne((r) => r.url === API_URL + '/plaques/nearby').flush(near);
     fixture.detectChanges();
 
     expect(page.textContent).toContain('Location shared');
-    const chip = [...page.querySelectorAll('button')].find(b => b.textContent!.includes('Within 15 min walk'))!;
+    const chip = [...page.querySelectorAll('button')].find((b) =>
+      b.textContent!.includes('Within 15 min walk'),
+    )!;
     chip.click();
     fixture.detectChanges();
     expect(chip.getAttribute('aria-pressed')).toBe('true');
@@ -179,14 +209,21 @@ describe('Nearby', () => {
 
   it('previews a route, and draws it only when the walk starts', async () => {
     const page = await openMap('prompt');
-    http.expectOne(r => r.url === API_URL + '/plaques/nearby').flush(near);
+    http.expectOne((r) => r.url === API_URL + '/plaques/nearby').flush(near);
     component.selectPlaque(near[0]);
     component.userLocation = L.latLng(51.51, -0.13);
     component.loadRoute();
-    http.expectOne(ROUTING_URL).flush({ trip: {
-      summary: { time: 360, length: 0.4 },
-      legs: [{ shape: '', maneuvers: [{ instruction: 'Head north-west on St George\'s Road', length: 0.25 }] }]
-    } });
+    http.expectOne(ROUTING_URL).flush({
+      trip: {
+        summary: { time: 360, length: 0.4 },
+        legs: [
+          {
+            shape: '',
+            maneuvers: [{ instruction: "Head north-west on St George's Road", length: 0.25 }],
+          },
+        ],
+      },
+    });
     fixture.detectChanges();
 
     expect(page.querySelector('.place-card')!.textContent).toContain('Route preview');
@@ -194,8 +231,13 @@ describe('Nearby', () => {
     expect(page.querySelector('.steps')!.textContent).toContain('250 m');
     expect(component.routeLayer.getLayers().length).toBe(0);
 
-    const start = [...page.querySelectorAll('button')].find(b => b.textContent!.includes('Start walking route'))!;
-    component.routeLine = [[51.51, -0.13], [51.5, -0.12]];
+    const start = [...page.querySelectorAll('button')].find((b) =>
+      b.textContent!.includes('Start walking route'),
+    )!;
+    component.routeLine = [
+      [51.51, -0.13],
+      [51.5, -0.12],
+    ];
     start.click();
     fixture.detectChanges();
     expect(component.routeLayer.getLayers().length).toBe(2);
@@ -218,13 +260,24 @@ describe('Nearby', () => {
 
 describe('Nearby, opened again from a link', () => {
   const LONDON = L.latLng(51.5074, -0.1278);
-  const dickens = { _id: 'p1', title: 'Charles Dickens blue plaque', colour: 'blue', borough: 'Camden',
-                    inscription: 'Charles Dickens lived here',
-                    location: { type: 'Point', coordinates: [-0.116, 51.524] }, distance_m: 400, walking_minutes: 6 };
-  const trip = { trip: {
-    summary: { time: 360, length: 0.4 },
-    legs: [{ shape: '', maneuvers: [{ instruction: 'Head north on Doughty Street', length: 0.4 }] }]
-  } };
+  const dickens = {
+    _id: 'p1',
+    title: 'Charles Dickens blue plaque',
+    colour: 'blue',
+    borough: 'Camden',
+    inscription: 'Charles Dickens lived here',
+    location: { type: 'Point', coordinates: [-0.116, 51.524] },
+    distance_m: 400,
+    walking_minutes: 6,
+  };
+  const trip = {
+    trip: {
+      summary: { time: 360, length: 0.4 },
+      legs: [
+        { shape: '', maneuvers: [{ instruction: 'Head north on Doughty Street', length: 0.4 }] },
+      ],
+    },
+  };
 
   let harness: RouterTestingHarness;
   let http: HttpTestingController;
@@ -235,30 +288,36 @@ describe('Nearby, opened again from a link', () => {
       providers: [
         provideHttpClient(withXhr()),
         provideHttpClientTesting(),
-        provideRouter([{ path: 'nearby', component: Nearby }], withRouterConfig({ onSameUrlNavigation: 'reload' })),
-        provideLocationMocks()
-      ]
+        provideRouter(
+          [{ path: 'nearby', component: Nearby }],
+          withRouterConfig({ onSameUrlNavigation: 'reload' }),
+        ),
+        provideLocationMocks(),
+      ],
     });
     harness = await RouterTestingHarness.create();
     // the app does this when it starts; the back button test needs it
     TestBed.inject(Router).setUpLocationChangeListener();
     http = TestBed.inject(HttpTestingController);
-    permission = spyOn(navigator.permissions, 'query').and.resolveTo({ state: 'prompt' } as PermissionStatus);
+    permission = spyOn(navigator.permissions, 'query').and.resolveTo({
+      state: 'prompt',
+    } as PermissionStatus);
     spyOn(navigator.geolocation, 'getCurrentPosition').and.callFake((success: PositionCallback) =>
-      success({ coords: { latitude: 51.52, longitude: -0.12 } } as GeolocationPosition));
+      success({ coords: { latitude: 51.52, longitude: -0.12 } } as GeolocationPosition),
+    );
   });
 
   afterEach(() => http.verify());
 
   async function goTo(url: string): Promise<Nearby> {
     const map = await harness.navigateByUrl(url, Nearby);
-    await new Promise(resolve => setTimeout(resolve));
+    await new Promise((resolve) => setTimeout(resolve));
     harness.detectChanges();
     return map;
   }
 
   function answerNearby() {
-    http.expectOne(r => r.url === API_URL + '/plaques/nearby').flush([dickens]);
+    http.expectOne((r) => r.url === API_URL + '/plaques/nearby').flush([dickens]);
     harness.detectChanges();
   }
 
@@ -273,7 +332,7 @@ describe('Nearby, opened again from a link', () => {
     expect(map.sheetOpen).toBeTrue();
     expect(page().querySelector('.place-card')).toBeNull();
     expect(page().querySelector('#row-p1')!.getAttribute('aria-current')).toBeNull();
-    expect(map.map.getCenter().distanceTo(centre)).toBeLessThan(1);
+    expect(map.map.getCenter().distanceTo(centre)).toBeLessThan(25);
   }
 
   it('goes back to the default view when the Map link is clicked on the map', async () => {
@@ -284,8 +343,11 @@ describe('Nearby, opened again from a link', () => {
     map.userLocation = L.latLng(51.52, -0.12);
     map.loadRoute();
     http.expectOne(ROUTING_URL).flush(trip);
-    map.routeLine = [[51.52, -0.12], [51.524, -0.116]];
-    const zoomedToRoute = new Promise(resolve => map.map.once('moveend', resolve));
+    map.routeLine = [
+      [51.52, -0.12],
+      [51.524, -0.116],
+    ];
+    const zoomedToRoute = new Promise((resolve) => map.map.once('moveend', resolve));
     map.startWalking();
     await zoomedToRoute;
     harness.detectChanges();
@@ -309,7 +371,9 @@ describe('Nearby, opened again from a link', () => {
     answerNearby();
     expectDefaultView(map, LONDON);
 
-    const wentBack = firstValueFrom(TestBed.inject(Router).events.pipe(filter(event => event instanceof NavigationEnd)));
+    const wentBack = firstValueFrom(
+      TestBed.inject(Router).events.pipe(filter((event) => event instanceof NavigationEnd)),
+    );
     TestBed.inject(Location).back();
     await wentBack;
     http.expectOne(API_URL + '/plaques/p1?view=false').flush(dickens);

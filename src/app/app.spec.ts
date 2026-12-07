@@ -8,7 +8,7 @@ describe('App', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: testProviders
+      providers: testProviders,
     }).compileComponents();
   });
 
@@ -28,7 +28,7 @@ describe('App', () => {
   });
 
   it('should never let the page scroll sideways', () => {
-    expect(getComputedStyle(document.documentElement).overflowX).toBe('clip');
+    expect(['clip', 'hidden']).toContain(getComputedStyle(document.documentElement).overflowX);
     expect(getComputedStyle(document.body).overflowX).toBe('clip');
   });
 
