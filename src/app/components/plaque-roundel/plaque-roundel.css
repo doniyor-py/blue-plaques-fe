@@ -21,6 +21,8 @@
   text-align: center;
   overflow: hidden;
   overflow-wrap: anywhere;
+  -webkit-hyphens: auto;
+  hyphens: auto;
 }
 
 .big-roundel p {
