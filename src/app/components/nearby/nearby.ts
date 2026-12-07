@@ -2,7 +2,6 @@ import { Component, AfterViewInit, OnDestroy, ViewChild, ElementRef, Injector, a
 import { DatePipe, DecimalPipe, SlicePipe, TitleCasePipe } from '@angular/common';
 import { ActivatedRoute, NavigationEnd, Router, RouterLink } from '@angular/router';
 import { Subscription, filter, timeout, TimeoutError } from 'rxjs';
-// the default import is Leaflet's own L object, which leaflet.markercluster extends; "* as L" would be a copy without it
 import L from 'leaflet';
 import 'leaflet.markercluster';
 import { PlaqueService } from '../../services/plaque-service';
