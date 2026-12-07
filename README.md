@@ -14,7 +14,8 @@ Built with **Angular 22** and **Bootstrap 5.3**, on top of the [Blue Plaques Exp
 
 - **Browse and search**: search by name or inscription text, and filter by borough, category, colour and year erected. Filters live in the URL, so links can be shared and bookmarked
 - **Plaque cards**: each card shows a photo thumbnail (or a plaque roundel when there is no photo), the average rating and the number of reviews
-- **Map**: plaques in the area on an interactive map, with walking directions and arrival time. Your location is only asked for when you press "Show plaques near me"
+- **Map**: plaques in the area on an interactive map, with walking directions and arrival time. Plaques that are close together are grouped into numbered clusters that open as you zoom in. Your location is only asked for when you press "Show plaques near me"
+- **Walking time**: each plaque page shows how long the walk there takes and when you would arrive. If you haven't shared your location yet, press "See walking time"
 - **Visits and reviews**: press "I've visited" at a plaque, then optionally rate it, add a note or upload a photo
 - **Profile**: your visits and reviews, borough progress, favourites and personal stats
 - **Insights** (members only): charts of plaques by borough, decade and profession, plus the best-rated boroughs and plaques
@@ -26,7 +27,7 @@ Built with **Angular 22** and **Bootstrap 5.3**, on top of the [Blue Plaques Exp
 
 ## Tech stack
 
-Angular 22 (standalone components, reactive forms, lazy-loaded routes) · @angular/cdk (dialogs) · TypeScript · Bootstrap 5.3 · Leaflet · RxJS · Jasmine/Karma · ESLint · Compodoc
+Angular 22 (standalone components, reactive forms, lazy-loaded routes) · @angular/cdk (dialogs) · TypeScript · Bootstrap 5.3 · Leaflet with leaflet.markercluster · RxJS · Jasmine/Karma · ESLint · Compodoc
 
 Fonts are self-hosted through [Fontsource](https://fontsource.org) (`@fontsource/source-serif-4`, `@fontsource/source-sans-3`), so no request is made to Google Fonts.
 
@@ -51,7 +52,7 @@ Settings such as the API address and the Google client ID are in `src/app/api.ts
 |---|---|
 | `npm start` | Runs the app locally with live reload |
 | `npm run build` | Builds the app for production into `dist/blue-plaques-fe/browser` |
-| `npm test` | Runs the 164 unit tests (add `-- --watch=false` to run them once) |
+| `npm test` | Runs the 192 unit tests (add `-- --watch=false` to run them once) |
 | `npm run lint` | Checks the code and templates |
 | `npm run docs` | Generates the code documentation (Compodoc) into `documentation/` |
 | `npm run docs:serve` | Generates the documentation and serves it at http://localhost:8080 |
