@@ -2,6 +2,7 @@ import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { UserService } from '../../services/user-service';
 import { ConfirmService } from '../../services/confirm-service';
 
+/** Admin page listing users, with a delete button for each. */
 @Component({
   selector: 'app-admin-users',
   imports: [],
@@ -10,24 +11,37 @@ import { ConfirmService } from '../../services/confirm-service';
   styleUrl: './admin-users.css'
 })
 export class AdminUsers implements OnInit {
+  /** Users shown on the current page. */
   users: any[] = [];
+  /** Number of users in total. */
   total: number = 0;
+  /** Current page number. */
   page: number = 1;
+  /** Number of pages of users. */
   pages: number = 1;
+  /** Users per page. */
   pageSize: number = 20;
+  /** True while users are loading. */
   loading: boolean = true;
+  /** Confirmation after a user is deleted. */
   message: string = '';
+  /** Error shown when the users cannot load. */
   loadError: string = '';
+  /** Error from the last delete attempt. */
   actionError: string = '';
+  /** Username being deleted, or null. */
   deleting: string | null = null;
 
+  /** Gets the user and confirm services. */
   constructor(private userService: UserService,
               private confirmService: ConfirmService) {}
 
+  /** Loads the first page of users. */
   ngOnInit() {
     this.loadUsers();
   }
 
+  /** Fetches the current page of users. */
   loadUsers() {
     this.loading = true;
     this.loadError = '';
@@ -45,6 +59,7 @@ export class AdminUsers implements OnInit {
     });
   }
 
+  /** Deletes a user after the admin confirms, then reloads. */
   deleteUser(user: any) {
     this.confirmService.ask({
       title: 'Delete ' + user.username + '?',
@@ -72,10 +87,12 @@ export class AdminUsers implements OnInit {
     });
   }
 
+  /** Goes back one page. */
   previousPage() {
     if (this.page > 1) { this.page--; this.loadUsers(); }
   }
 
+  /** Goes forward one page. */
   nextPage() {
     if (this.page < this.pages) { this.page++; this.loadUsers(); }
   }

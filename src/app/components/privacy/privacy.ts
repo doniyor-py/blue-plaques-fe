@@ -1,5 +1,6 @@
 import { Component, ChangeDetectionStrategy } from '@angular/core';
 
+/** Privacy policy page. */
 @Component({
   selector: 'app-privacy',
   imports: [],

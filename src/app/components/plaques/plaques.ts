@@ -6,6 +6,7 @@ import { PlaqueService } from '../../services/plaque-service';
 import { PlaqueCard } from '../plaque-card/plaque-card';
 import { CATEGORY_LABELS } from '../../plaque-text';
 
+/** Browse page: search, filter and page through plaques. */
 @Component({
   selector: 'app-plaques',
   imports: [RouterLink, ReactiveFormsModule, TitleCasePipe, PlaqueCard],
@@ -14,21 +15,34 @@ import { CATEGORY_LABELS } from '../../plaque-text';
   styleUrl: './plaques.css'
 })
 export class Plaques implements OnInit {
+  /** Plaques shown on the current page. */
   plaque_list: any[] = [];
+  /** Current page number. */
   page: number = 1;
+  /** Number of pages for the current search. */
   pages: number = 1;
+  /** Number of plaques matching the search. */
   total: number = 0;
+  /** Plaques per page. */
   pageSize: number = 12;
+  /** True while plaques are loading. */
   loading: boolean = true;
+  /** Error shown when plaques cannot load. */
   error: string = '';
+  /** Filters read from the address. */
   filters: any = {};
+  /** Filters that can appear in the address. */
   filterKeys = ['q', 'borough', 'colour', 'category', 'from_year', 'to_year'];
+  /** True while the filter panel is open. */
   filtersOpen: boolean = false;
 
+  /** Boroughs to filter by. */
   boroughs: string[] = [];
+  /** Plaque colours to filter by. */
   colours: string[] = [];
 
   // the five from the design (with icons) first, then the rest of the API's categories
+  /** Category buttons, with icons for the first five. */
   categories = [
     { value: 'literature', icon: 'M3 13l1.5-5L10 2.5 13.5 6 8 11.5zM3 13l3.5-3.5' },
     { value: 'science-medicine', icon: 'M6 2h4M7 2v4.5L3.2 12.6A1 1 0 0 0 4 14h8a1 1 0 0 0 .8-1.4L9 6.5V2' },
@@ -40,10 +54,13 @@ export class Plaques implements OnInit {
     { value: 'sport', icon: '' },
     { value: 'other', icon: '' }
   ];
+  /** Readable label for each category. */
   categoryLabels = CATEGORY_LABELS;
 
+  /** Search text, borough, colour and year range. */
   filterForm: FormGroup;
 
+  /** Builds the filter form. */
   constructor(private plaqueService: PlaqueService,
               private route: ActivatedRoute,
               private router: Router,
@@ -53,6 +70,7 @@ export class Plaques implements OnInit {
     });
   }
 
+  /** Loads the lists, then reloads plaques when the address changes. */
   ngOnInit() {
     this.plaqueService.getBoroughs().subscribe({ next: (list) => this.boroughs = list });
     this.plaqueService.getColours().subscribe({ next: (list) => this.colours = list });
@@ -71,6 +89,7 @@ export class Plaques implements OnInit {
     });
   }
 
+  /** Fetches the current page for the current filters. */
   loadPage() {
     this.loading = true;
     this.error = '';
@@ -88,6 +107,7 @@ export class Plaques implements OnInit {
     });
   }
 
+  /** Puts the filters in the address, which reloads the results. */
   private showFilters(filters: any) {
     const queryParams: any = {};
     for (const key of this.filterKeys) {
@@ -96,22 +116,27 @@ export class Plaques implements OnInit {
     this.router.navigate(['/plaques'], { queryParams: queryParams });
   }
 
+  /** Applies the filter form. */
   onSearch() {
     this.showFilters({ ...this.filterForm.value, category: this.filters.category });
   }
 
+  /** Turns a category filter on or off. */
   toggleCategory(category: string) {
     this.showFilters({ ...this.filters, category: this.filters.category === category ? '' : category });
   }
 
+  /** Removes one filter. */
   removeFilter(key: string) {
     this.showFilters({ ...this.filters, [key]: '' });
   }
 
+  /** Removes every filter. */
   clearFilters() {
     this.router.navigate(['/plaques']);
   }
 
+  /** Labels for the filters in use. */
   activeFilters(): { key: string, label: string }[] {
     const labels: any = {
       q: `“${this.filters.q}”`,
@@ -124,10 +149,12 @@ export class Plaques implements OnInit {
     return this.filterKeys.filter(key => this.filters[key]).map(key => ({ key: key, label: labels[key] }));
   }
 
+  /** Number of filters in use, not counting the search text. */
   filterCount(): number {
     return this.activeFilters().filter(filter => filter.key !== 'q').length;
   }
 
+  /** Text describing the search and filters. */
   summary(): string {
     const where = this.activeFilters().filter(filter => filter.key !== 'q').map(filter => filter.label);
     let text = this.filters.q ? ` match “${this.filters.q}”` : '';
@@ -135,18 +162,22 @@ export class Plaques implements OnInit {
     return text;
   }
 
+  /** Text with its first letter in capitals. */
   private titleCase(text: string): string {
     return text.charAt(0).toUpperCase() + text.slice(1);
   }
 
+  /** Goes to a page, keeping the filters. */
   goToPage(page: number) {
     this.router.navigate(['/plaques'], { queryParams: { ...this.filters, page: page } });
   }
 
+  /** Goes back one page. */
   previousPage() {
     if (this.page > 1) { this.goToPage(this.page - 1); }
   }
 
+  /** Goes forward one page. */
   nextPage() {
     if (this.page < this.pages) { this.goToPage(this.page + 1); }
   }

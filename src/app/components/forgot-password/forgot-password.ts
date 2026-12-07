@@ -5,6 +5,7 @@ import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth-service';
 import { passwordsMatch } from '../../validators/passwords-match';
 
+/** Two-step password reset: email a code, then set a password. */
 @Component({
   selector: 'app-forgot-password',
   imports: [ReactiveFormsModule, RouterLink],
@@ -13,13 +14,20 @@ import { passwordsMatch } from '../../validators/passwords-match';
   styleUrl: './forgot-password.css'
 })
 export class ForgotPassword {
+  /** Which step of the reset is showing. */
   step: 'email' | 'reset' = 'email';
+  /** Email address to send the code to. */
   emailForm: FormGroup;
+  /** Code, new password and confirmation. */
   resetForm: FormGroup;
+  /** Confirmation that the code was sent. */
   message: string = '';
+  /** Error from the last request. */
   error: string = '';
+  /** True while a request is running. */
   loading: boolean = false;
 
+  /** Builds the email and reset forms. */
   constructor(private formBuilder: FormBuilder,
               private authService: AuthService,
               private router: Router) {
@@ -33,6 +41,7 @@ export class ForgotPassword {
     }, { validators: passwordsMatch('new_password', 'confirm_password') });
   }
 
+  /** Emails a reset code, then shows the reset step. */
   sendCode() {
     if (this.emailForm.invalid) {
       this.emailForm.markAllAsTouched();
@@ -53,6 +62,7 @@ export class ForgotPassword {
     });
   }
 
+  /** Sets the new password, then goes to the login page. */
   resetPassword() {
     if (this.resetForm.invalid) {
       this.resetForm.markAllAsTouched();
@@ -71,6 +81,7 @@ export class ForgotPassword {
     });
   }
 
+  /** Goes back to the email step. */
   startAgain() {
     this.step = 'email';
     this.error = '';
@@ -78,11 +89,13 @@ export class ForgotPassword {
     this.resetForm.reset();
   }
 
+  /** True when a touched field in the given form is invalid. */
   isInvalid(form: FormGroup, field: string): boolean {
     const control = form.get(field)!;
     return control.invalid && control.touched;
   }
 
+  /** True when the confirmed password differs from the new one. */
   passwordsDontMatch(): boolean {
     return this.resetForm.hasError('passwordsDontMatch') && this.resetForm.get('confirm_password')!.touched;
   }

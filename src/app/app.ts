@@ -5,6 +5,7 @@ import { Navigation } from './components/navigation/navigation';
 import { Footer } from './components/footer/footer';
 import { Toast } from './components/toast/toast';
 
+/** Root shell holding the navigation, current page, footer and toasts. */
 @Component({
   selector: 'app-root',
   imports: [RouterOutlet, Navigation, Footer, Toast],
@@ -13,13 +14,16 @@ import { Toast } from './components/toast/toast';
   styleUrl: './app.css'
 })
 export class App {
+  /** Reads the current path to spot the map page. */
   constructor(private location: Location) {}
 
 
+  /** True on the full-screen map page. */
   isMapPage(): boolean {
     return this.location.path().startsWith('/nearby');
   }
 
+  /** Moves keyboard focus to the main content. */
   skipToMain(event: Event) {
     event.preventDefault();
     document.getElementById('main-content')?.focus();

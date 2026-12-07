@@ -7,8 +7,10 @@ import { PlaqueCard } from '../plaque-card/plaque-card';
 import { PlaqueRoundel } from '../plaque-roundel/plaque-roundel';
 import { plaqueName, street } from '../../plaque-text';
 
+/** Inscription of the plaque shown first on the home page. */
 const FEATURED_INSCRIPTION = 'Charles Dickens 1812-1870 novelist lived here';
 
+/** Home page with a featured plaque, category links and recent plaques. */
 @Component({
   selector: 'app-home',
   imports: [RouterLink, DecimalPipe, PlaqueCard, PlaqueRoundel],
@@ -17,19 +19,29 @@ const FEATURED_INSCRIPTION = 'Charles Dickens 1812-1870 novelist lived here';
   styleUrl: './home.css'
 })
 export class Home implements OnInit {
+  /** Featured plaque roundel, scrolled into view on a new pick. */
   @ViewChild('roundel') roundel?: ElementRef<HTMLElement>;
 
+  /** Plaque shown in the featured roundel. */
   randomPlaque: any = null;
+  /** True while a random plaque is loading. */
   loading: boolean = false;
+  /** Screen reader message naming the new plaque. */
   announcement: string = '';
 
+  /** Number of plaques in the collection. */
   total: number | null = null;
+  /** Number of boroughs with plaques. */
   boroughCount: number | null = null;
 
+  /** Plaques shown as cards. */
   cards: any[] = [];
+  /** True while the cards are loading. */
   cardsLoading: boolean = true;
+  /** Error shown when the cards cannot load. */
   cardsError: string = '';
 
+  /** Category shortcuts, each with an icon path. */
   chips = [
     { label: 'Writers', category: 'literature',
       icon: 'M3 13l1.5-5L10 2.5 13.5 6 8 11.5zM3 13l3.5-3.5' },
@@ -43,9 +55,14 @@ export class Home implements OnInit {
       icon: 'M8 2a6 6 0 1 0 0 12c1 0 1.4-.8.9-1.5-.6-.8 0-1.8 1-1.8H12a2 2 0 0 0 2-2A6 6 0 0 0 8 2z' }
   ];
 
+  /**
+   * Gets the plaque and login services.
+   * @param authService Shows different prompts to logged-in and logged-out visitors.
+   */
   constructor(private plaqueService: PlaqueService,
               public authService: AuthService) {}
 
+  /** Loads the cards, borough count and featured plaque. */
   ngOnInit() {
     this.loadCards();
     this.plaqueService.getBoroughs().subscribe({ next: (list) => this.boroughCount = list.length });
@@ -54,6 +71,7 @@ export class Home implements OnInit {
     });
   }
 
+  /** Loads four plaque cards and the total count. */
   loadCards() {
     this.cardsLoading = true;
     this.cardsError = '';
@@ -70,6 +88,7 @@ export class Home implements OnInit {
     });
   }
 
+  /** Shows a random plaque and announces its name. */
   surpriseMe() {
     this.loading = true;
     this.plaqueService.getRandomPlaque().subscribe({
@@ -85,8 +104,10 @@ export class Home implements OnInit {
     });
   }
 
+  /** Name to show for a plaque. */
   name(plaque: any): string { return plaqueName(plaque); }
 
+  /** Street, borough and year erected, for a card. */
   place(plaque: any): string {
     const where = [street(plaque), plaque.borough].filter(part => part).join(', ');
     return plaque.erected_year ? `${where} · Erected ${plaque.erected_year}` : where;

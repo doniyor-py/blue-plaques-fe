@@ -2,8 +2,10 @@ import { Routes } from '@angular/router';
 import { Home } from './components/home/home';
 import { authGuard, adminGuard } from './services/auth-guards';
 
+/** Suffix added to every page title. */
 const SITE = ' | Blue Plaques Explorer';
 
+/** Every page's path, title and access guard. */
 export const routes: Routes = [
   { path: '', component: Home, title: 'Blue Plaques Explorer' },
   { path: 'plaques', title: 'Browse plaques' + SITE,

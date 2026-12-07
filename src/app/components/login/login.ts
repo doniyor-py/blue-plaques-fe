@@ -4,6 +4,7 @@ import { Router, ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth-service';
 import { GoogleButton } from '../google-button/google-button';
 
+/** Login page with a password form and Google sign-in. */
 @Component({
   selector: 'app-login',
   imports: [ReactiveFormsModule, RouterLink, GoogleButton],
@@ -12,12 +13,18 @@ import { GoogleButton } from '../google-button/google-button';
   styleUrl: './login.css'
 })
 export class Login {
+  /** Username and password. */
   loginForm: FormGroup;
+  /** Error from the last login attempt. */
   error: string = '';
+  /** True while logging in. */
   loading: boolean = false;
+  /** Message carried over from another page. */
   notice: string = '';
+  /** True when the password is shown as plain text. */
   showPassword: boolean = false;
 
+  /** Messages for each notice in the address. */
   notices: Record<string, string> = {
     'registered': 'Account created. You can now log in.',
     'password-changed': 'Password changed. Please log in with your new password.',
@@ -26,6 +33,7 @@ export class Login {
     'session-expired': 'Your session has expired. Please log in again.'
   };
 
+  /** Builds the form and reads any notice from the address. */
   constructor(private formBuilder: FormBuilder,
               private authService: AuthService,
               private route: ActivatedRoute,
@@ -38,6 +46,7 @@ export class Login {
     this.notice = key ? (this.notices[key] || '') : '';
   }
 
+  /** Logs in, saves the token and returns to the last page. */
   onSubmit() {
     if (this.loginForm.invalid) {
       this.loginForm.markAllAsTouched();
@@ -60,6 +69,7 @@ export class Login {
     });
   }
 
+  /** True when a touched field is invalid. */
   isInvalid(field: string): boolean {
     const control = this.loginForm.get(field)!;
     return control.invalid && control.touched;

@@ -5,6 +5,7 @@ import { authInterceptor } from './services/auth-interceptor';
 
 import { routes } from './app.routes';
 
+/** App-wide providers: router, HTTP client, error listeners and change detection. */
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),

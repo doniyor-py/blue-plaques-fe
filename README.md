@@ -52,10 +52,11 @@ Settings such as the API address and the Google client ID are in `src/app/api.ts
 |---|---|
 | `npm start` | Runs the app locally with live reload |
 | `npm run build` | Builds the app for production into `dist/blue-plaques-fe/browser` |
-| `npm test` | Runs the 192 unit tests (add `-- --watch=false` to run them once) |
+| `npm test` | Runs the 197 unit tests (add `-- --watch=false` to run them once) |
 | `npm run lint` | Checks the code and templates |
 | `npm run docs` | Generates the code documentation (Compodoc) into `documentation/` |
 | `npm run docs:serve` | Generates the documentation and serves it at http://localhost:8080 |
+| `npm run docs:check` | Checks that documentation coverage is 100% |
 
 ### Testing the production build locally
 

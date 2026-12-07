@@ -11,8 +11,10 @@ import { decodePolyline } from '../../services/polyline';
 import { DurationPipe } from '../../pipes/duration-pipe';
 import { plaqueColour, street, categoryLabel } from '../../plaque-text';
 
+/** Map centre used when the user location is unknown. */
 const LONDON = L.latLng(51.5074, -0.1278);
 
+/** Message shown for each reason a location was not found. */
 const LOCATION_PROBLEMS: Record<LocationProblem, string> = {
   unsupported: 'Your browser cannot share its location.',
   denied: 'Location is turned off for this site. You can still browse the map, or allow location in your browser settings.',
@@ -20,8 +22,10 @@ const LOCATION_PROBLEMS: Record<LocationProblem, string> = {
   unavailable: 'Your location is not available right now. You can still browse the map.'
 };
 
+/** Letter shown on the marker for each plaque colour. */
 const MARKER_LETTERS: Record<string, string> = { blue: 'B', green: 'G', black: 'K', brown: 'Br' };
 
+/** Map of nearby plaques with walking directions. */
 @Component({
   selector: 'app-nearby',
   imports: [DatePipe, DecimalPipe, SlicePipe, TitleCasePipe, RouterLink, DurationPipe],
@@ -30,9 +34,12 @@ const MARKER_LETTERS: Record<string, string> = { blue: 'B', green: 'G', black: '
   styleUrl: './nearby.css'
 })
 export class Nearby implements AfterViewInit, OnDestroy {
+  /** Element the map is drawn in. */
   @ViewChild('mapContainer') mapContainer!: ElementRef<HTMLDivElement>;
 
+  /** The Leaflet map. */
   map!: L.Map;
+  /** Plaque markers, grouped into numbered clusters when close together. */
   plaqueLayer = L.markerClusterGroup({
     showCoverageOnHover: false,
     maxClusterRadius: 40,
@@ -43,34 +50,58 @@ export class Nearby implements AfterViewInit, OnDestroy {
       iconSize: [44, 44]
     })
   });
+  /** Lines of the walking route. */
   routeLayer = L.layerGroup();
+  /** Each plaque marker and its plaque, keyed by plaque ID. */
   markersById = new Map<string, { marker: L.Marker; plaque: any }>();
+  /** Dot marking the user's position. */
   youMarker: L.Marker | null = null;
 
+  /** User's position, once known. */
   userLocation: L.LatLng | null = null;
+  /** Centre of the last plaque search. */
   searchCentre: L.LatLng | null = null;
+  /** True when the last search was around the user's position. */
   searchedFromUser: boolean = false;
 
+  /** Plaques found by the last search. */
   plaques: any[] = [];
+  /** Plaque whose card is open. */
   selected: any = null;
+  /** Walking time, distance, arrival and steps to the selected plaque. */
   route: any = null;
+  /** Points along the walking route. */
   routeLine: L.LatLngExpression[] = [];
+  /** True while the route is drawn on the map. */
   routeShown: boolean = false;
+  /** True when only plaques within a 15-minute walk are listed. */
   withinWalk: boolean = false;
+  /** True while the plaque list panel is open. */
   sheetOpen: boolean = true;
 
+  /** True while plaques are loading. */
   loading: boolean = false;
+  /** True while finding the user's position. */
   locating: boolean = false;
+  /** True while the route is loading. */
   routeLoading: boolean = false;
+  /** True when the "Search this area" button is shown. */
   showSearchArea: boolean = false;
+  /** Error shown over the map. */
   error: string = '';
+  /** Browser's location permission state. */
   locationPermission: string = '';
 
+  /** Reopens the right view when the address changes. */
   navigations?: Subscription;
+  /** Loads the plaque named in the address. */
   linkRequest?: Subscription;
+  /** Loads plaques for the current search. */
   nearbyRequest?: Subscription;
+  /** Loads the walking route. */
   routeRequest?: Subscription;
 
+  /** Gets the services for plaques, routes, location and the address. */
   constructor(private plaqueService: PlaqueService,
               private routeService: RouteService,
               private locationService: LocationService,
@@ -78,6 +109,7 @@ export class Nearby implements AfterViewInit, OnDestroy {
               private router: Router,
               private injector: Injector) {}
 
+  /** Creates the map, then shows what the address asks for. */
   ngAfterViewInit() {
     this.map = L.map(this.mapContainer.nativeElement, { zoomControl: false }).setView(LONDON, 15);
     L.control.zoom({ position: 'bottomright' }).addTo(this.map);
@@ -95,6 +127,7 @@ export class Nearby implements AfterViewInit, OnDestroy {
     setTimeout(() => this.openFromUrl());
   }
 
+  /** Opens the plaque named in the address, or the default view. */
   openFromUrl() {
     this.resetView();
     const params = this.activatedRoute.snapshot.queryParamMap;
@@ -106,6 +139,7 @@ export class Nearby implements AfterViewInit, OnDestroy {
     }
   }
 
+  /** Closes any plaque and route and clears the search. */
   resetView() {
     this.linkRequest?.unsubscribe();
     this.closePlaque();
@@ -116,6 +150,7 @@ export class Nearby implements AfterViewInit, OnDestroy {
     this.toggleSheet(true);
   }
 
+  /** Starts at the user if location is allowed, otherwise London. */
   async startWithoutPrompt() {
     this.locationPermission = await this.locationService.permission();
     if (this.locationPermission === 'granted') {
@@ -125,6 +160,7 @@ export class Nearby implements AfterViewInit, OnDestroy {
     }
   }
 
+  /** Stops listening to the address and removes the map. */
   ngOnDestroy() {
     this.navigations?.unsubscribe();
     this.map?.remove();
@@ -132,10 +168,12 @@ export class Nearby implements AfterViewInit, OnDestroy {
 
   // ---------- the user's location ----------
 
+  /** True when the browser has not yet been asked for location. */
   askingForLocation(): boolean {
     return this.locationPermission === 'prompt' && !this.userLocation;
   }
 
+  /** Centres the map on the user's position. */
   locateMe() {
     this.getUserLocation(
       () => this.showArea(this.userLocation!, 16),
@@ -145,6 +183,7 @@ export class Nearby implements AfterViewInit, OnDestroy {
     );
   }
 
+  /** Finds the user's position, then runs the matching callback. */
   getUserLocation(onSuccess: () => void, onFail?: () => void) {
     this.locating = true;
     this.error = '';
@@ -163,6 +202,7 @@ export class Nearby implements AfterViewInit, OnDestroy {
     });
   }
 
+  /** Stores the position and moves the "you are here" dot. */
   setUserLocation(latlng: L.LatLng) {
     this.userLocation = latlng;
     if (this.youMarker) {
@@ -179,11 +219,13 @@ export class Nearby implements AfterViewInit, OnDestroy {
   // ---------- plaques on the map ----------
 
   // without animation, so searchHere reads the new centre rather than the one the map is leaving
+  /** Moves the map without animation, then searches there. */
   showArea(centre: L.LatLngExpression, zoom: number) {
     this.map.setView(centre, zoom, { animate: false });
     this.searchHere();
   }
 
+  /** Loads plaques around the map centre. */
   searchHere() {
     const centre = this.map.getCenter();
     this.searchCentre = centre;
@@ -205,17 +247,20 @@ export class Nearby implements AfterViewInit, OnDestroy {
     });
   }
 
+  /** Search radius in metres for the visible map, 300 to 5000. */
   visibleRadius(): number {
     const metres = this.map.getCenter().distanceTo(this.map.getBounds().getNorthEast());
     return Math.min(Math.max(Math.round(metres), 300), 5000);
   }
 
+  /** Offers "Search this area" once the map moves far enough. */
   onMapMoved() {
     if (!this.searchCentre || this.route) { return; }
     const moved = this.map.getCenter().distanceTo(this.searchCentre);
     this.showSearchArea = moved > this.visibleRadius() * 0.4;
   }
 
+  /** Replaces the markers with the latest plaques. */
   drawMarkers() {
     this.plaqueLayer.clearLayers();
     this.markersById.clear();
@@ -229,6 +274,7 @@ export class Nearby implements AfterViewInit, OnDestroy {
     this.updateHighlight();
   }
 
+  /** Creates a clickable marker for a plaque. */
   addMarker(plaque: any) {
     const [lng, lat] = plaque.location.coordinates;        // GeoJSON order: [lng, lat]
     const marker = L.marker([lat, lng], { icon: this.markerIcon(plaque, false), title: this.titleOf(plaque) })
@@ -238,6 +284,7 @@ export class Nearby implements AfterViewInit, OnDestroy {
   }
 
 
+  /** Coloured marker icon, larger when selected. */
   markerIcon(plaque: any, isSelected: boolean): L.DivIcon {
     const size = isSelected ? 40 : 28;
     return L.divIcon({
@@ -248,6 +295,7 @@ export class Nearby implements AfterViewInit, OnDestroy {
     });
   }
 
+  /** Enlarges the selected marker and brings it to the front. */
   updateHighlight() {
     this.markersById.forEach(({ marker, plaque }, id) => {
       const isSelected = this.selected?._id === id;
@@ -257,11 +305,13 @@ export class Nearby implements AfterViewInit, OnDestroy {
   }
 
   // "Within 15 min walk" only makes sense when the distances are from the user
+  /** Plaques to list, after the walking time filter. */
   visiblePlaques(): any[] {
     if (!this.withinWalk || !this.searchedFromUser) { return this.plaques; }
     return this.plaques.filter(plaque => plaque.walking_minutes <= 15);
   }
 
+  /** Opens or closes the plaque list panel. */
   toggleSheet(open: boolean = !this.sheetOpen) {
     this.sheetOpen = open;
     afterNextRender(() => this.map.invalidateSize(), { injector: this.injector });
@@ -269,6 +319,7 @@ export class Nearby implements AfterViewInit, OnDestroy {
 
   // ---------- the plaque card ----------
 
+  /** Opens the card for a plaque and highlights its marker. */
   selectPlaque(plaque: any, fromMarker: boolean = false) {
     this.selected = plaque;
     this.clearRoute();
@@ -282,12 +333,14 @@ export class Nearby implements AfterViewInit, OnDestroy {
     }
   }
 
+  /** Closes the plaque card and any route. */
   closePlaque() {
     this.selected = null;
     this.clearRoute();
     this.updateHighlight();
   }
 
+  /** Opens a linked plaque, with directions if asked. */
   openPlaqueFromLink(id: string, withDirections: boolean) {
     this.linkRequest = this.plaqueService.getPlaque(id, false).subscribe({
       next: (plaque) => {
@@ -305,6 +358,7 @@ export class Nearby implements AfterViewInit, OnDestroy {
 
   // ---------- directions ----------
 
+  /** Finds the user if needed, then loads the route. */
   startDirections() {
     if (!this.selected) { return; }
     if (this.userLocation) {
@@ -314,6 +368,7 @@ export class Nearby implements AfterViewInit, OnDestroy {
     }
   }
 
+  /** Loads the walking route to the selected plaque. */
   loadRoute() {
     if (!this.selected) { return; }
     const [lng, lat] = this.selected.location.coordinates;
@@ -345,6 +400,7 @@ export class Nearby implements AfterViewInit, OnDestroy {
     });
   }
 
+  /** Draws the route on the map and zooms to fit it. */
   startWalking() {
     this.routeLayer.clearLayers();
     L.polyline(this.routeLine, { className: 'route-casing', weight: 9 }).addTo(this.routeLayer);
@@ -354,6 +410,7 @@ export class Nearby implements AfterViewInit, OnDestroy {
     this.toggleSheet(false);
   }
 
+  /** Cancels and removes any walking route. */
   clearRoute() {
     this.routeRequest?.unsubscribe();
     this.routeLoading = false;
@@ -363,6 +420,7 @@ export class Nearby implements AfterViewInit, OnDestroy {
     this.routeShown = false;
   }
 
+  /** Google Maps link for walking directions to a plaque. */
   googleMapsUrl(plaque: any): string {
     const [lng, lat] = plaque.location.coordinates;
     let url = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=walking`;
@@ -372,6 +430,7 @@ export class Nearby implements AfterViewInit, OnDestroy {
     return url;
   }
 
+  /** Metres from the user to a plaque, or null. */
   distanceFromUser(plaque: any): number | null {
     if (!this.userLocation) { return null; }
     const [lng, lat] = plaque.location.coordinates;
@@ -380,6 +439,7 @@ export class Nearby implements AfterViewInit, OnDestroy {
 
   // ---------- small helpers ----------
 
+  /** Plaque title, or its shortened inscription. */
   titleOf(plaque: any): string {
     if (plaque.title) { return plaque.title; }
     const text = plaque.inscription || 'Plaque';
@@ -387,30 +447,36 @@ export class Nearby implements AfterViewInit, OnDestroy {
   }
 
   // "Charles Dickens blue plaque" -> "Charles Dickens"
+  /** Plaque title without the colour and "plaque". */
   nameOf(plaque: any): string {
     const title = this.titleOf(plaque);
     const suffix = ' ' + plaque.colour + ' plaque';
     return title.toLowerCase().endsWith(suffix) ? title.slice(0, -suffix.length) : title;
   }
 
+  /** CSS colour for a plaque marker. */
   colourOf(plaque: any): string {
     return plaqueColour(plaque);
   }
 
   // "48 Doughty Street · Camden · Writers"
+  /** Street, borough and category on one line. */
   placeLine(plaque: any): string {
     return [street(plaque), plaque.borough, categoryLabel(plaque)].filter(part => part).join(' · ');
   }
 
   // "40 m" close by, "1.4 km" further away
+  /** Distance in metres or kilometres for display. */
   distanceText(metres: number): string {
     return metres < 1000 ? Math.round(metres / 10) * 10 + ' m' : (metres / 1000).toFixed(1) + ' km';
   }
 
+  /** Marker letter for the plaque colour. */
   letterOf(plaque: any): string {
     return MARKER_LETTERS[plaque.colour] || 'O';
   }
 
+  /** Span holding plain text, for marker tooltips. */
   textElement(text: string): HTMLElement {
     const span = document.createElement('span');
     span.textContent = text;

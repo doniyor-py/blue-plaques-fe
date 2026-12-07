@@ -3,10 +3,13 @@ import { Dialog } from '@angular/cdk/dialog';
 import { Observable, map } from 'rxjs';
 import { ConfirmDialog, ConfirmOptions } from '../components/confirm-dialog/confirm-dialog';
 
+/** Asks the user to confirm an action in a dialog. */
 @Injectable({ providedIn: 'root' })
 export class ConfirmService {
+  /** Gets the dialog service. */
   constructor(private dialog: Dialog) {}
 
+  /** Opens the dialog; emits true only if the user confirms. */
   ask(options: ConfirmOptions): Observable<boolean> {
     const dialogRef = this.dialog.open<boolean>(ConfirmDialog, {
       data: options,

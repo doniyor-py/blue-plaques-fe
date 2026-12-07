@@ -8,8 +8,10 @@ import { ScriptLoader, TURNSTILE_SCRIPT } from '../../services/script-loader';
 import { GoogleButton } from '../google-button/google-button';
 import { passwordsMatch } from '../../validators/passwords-match';
 
+/** Cloudflare Turnstile, added by its script. */
 declare const turnstile: any;
 
+/** Two-step sign-up: account details, then the emailed code. */
 @Component({
   selector: 'app-signup',
   imports: [ReactiveFormsModule, RouterLink, GoogleButton],
@@ -18,16 +20,26 @@ declare const turnstile: any;
   styleUrl: './signup.css'
 })
 export class Signup implements AfterViewInit, OnDestroy {
+  /** Which step of sign-up is showing. */
   step: 'details' | 'code' = 'details';
+  /** Username, email, password and terms. */
   detailsForm: FormGroup;
+  /** Six-digit code from the email. */
   codeForm: FormGroup;
+  /** Token from a passed human check. */
   captchaToken: string = '';
+  /** ID of the drawn Turnstile widget. */
   widgetId: any = null;
+  /** True when the password is shown as plain text. */
   showPassword: boolean = false;
+  /** Error from the last step. */
   error: string = '';
+  /** Confirmation that the code was sent. */
   message: string = '';
+  /** True while a request is running. */
   loading: boolean = false;
 
+  /** Builds the details and code forms. */
   constructor(private formBuilder: FormBuilder,
               private authService: AuthService,
               private router: Router,
@@ -45,16 +57,19 @@ export class Signup implements AfterViewInit, OnDestroy {
     });
   }
 
+  /** Loads Turnstile, then draws the human check. */
   ngAfterViewInit() {
     this.scriptLoader.load(TURNSTILE_SCRIPT)
       .then(() => this.renderCaptcha())
       .catch(() => this.error = 'The human check could not load. Please check your connection and refresh the page.');
   }
 
+  /** Removes the human check. */
   ngOnDestroy() {
     this.removeCaptcha();
   }
 
+  /** Draws the human check and keeps its token. */
   renderCaptcha() {
     if (typeof turnstile === 'undefined' || !document.getElementById('turnstile-box')) {
       return;
@@ -66,6 +81,7 @@ export class Signup implements AfterViewInit, OnDestroy {
     });
   }
 
+  /** Removes the human check and clears its token. */
   removeCaptcha() {
     if (this.widgetId !== null && typeof turnstile !== 'undefined') {
       turnstile.remove(this.widgetId);
@@ -74,14 +90,17 @@ export class Signup implements AfterViewInit, OnDestroy {
     this.captchaToken = '';
   }
 
+  /** True when the password is over 72 bytes. */
   passwordTooLong(): boolean {
     return this.detailsForm.get('password')!.hasError('maxBytes');
   }
 
+  /** Number of characters typed in the password. */
   passwordLength(): number {
     return (this.detailsForm.value.password || '').length;
   }
 
+  /** Sends the details, then asks for the emailed code. */
   onRegister() {
     this.error = '';
     if (this.detailsForm.invalid) {
@@ -111,6 +130,7 @@ export class Signup implements AfterViewInit, OnDestroy {
     });
   }
 
+  /** Checks the code, then goes to the login page. */
   onVerify() {
     this.error = '';
     if (this.codeForm.invalid) {
@@ -127,6 +147,7 @@ export class Signup implements AfterViewInit, OnDestroy {
     });
   }
 
+  /** Goes back to the details step. */
   startAgain() {
     this.step = 'details';
     this.error = '';
@@ -135,10 +156,12 @@ export class Signup implements AfterViewInit, OnDestroy {
     setTimeout(() => this.renderCaptcha());
   }
 
+  /** True when the confirmed password differs. */
   passwordsDontMatch(): boolean {
     return this.detailsForm.hasError('passwordsDontMatch') && this.detailsForm.get('confirm_password')!.touched;
   }
 
+  /** True when a touched field in the given form is invalid. */
   isInvalid(form: FormGroup, field: string): boolean {
     const control = form.get(field)!;
     return control.invalid && control.touched;

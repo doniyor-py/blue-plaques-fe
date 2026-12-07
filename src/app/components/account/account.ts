@@ -6,6 +6,7 @@ import { UserService } from '../../services/user-service';
 import { AuthService } from '../../services/auth-service';
 import { passwordsMatch } from '../../validators/passwords-match';
 
+/** Account settings page: change password or delete the account. */
 @Component({
   selector: 'app-account',
   imports: [ReactiveFormsModule, RouterLink],
@@ -14,14 +15,25 @@ import { passwordsMatch } from '../../validators/passwords-match';
   styleUrl: './account.css'
 })
 export class Account implements OnInit {
+  /** Current, new and confirmed password. */
   passwordForm: FormGroup;
+  /** Password and tick box needed to delete the account. */
   deleteForm: FormGroup;
+  /** Error from the last password change. */
   passwordError: string = '';
+  /** True while the new password is being saved. */
   passwordSaving: boolean = false;
+  /** False for Google accounts that never set a password. */
   hasPassword: boolean = true;
+  /** Error from the last delete attempt. */
   deleteError: string = '';
+  /** True while the account is being deleted. */
   deleting: boolean = false;
 
+  /**
+   * Builds the password and delete forms.
+   * @param authService Checks admin status and clears the login after changes.
+   */
   constructor(private formBuilder: FormBuilder,
               private userService: UserService,
               public authService: AuthService,
@@ -38,12 +50,14 @@ export class Account implements OnInit {
     });
   }
 
+  /** Checks whether the user has a password set. */
   ngOnInit() {
     this.userService.getMe().subscribe({
       next: (user) => this.hasPassword = user.password_set !== false
     });
   }
 
+  /** Saves the new password, then asks the user to log in again. */
   changePassword() {
     if (this.passwordForm.invalid) {
       this.passwordForm.markAllAsTouched();
@@ -65,6 +79,7 @@ export class Account implements OnInit {
     });
   }
 
+  /** Deletes the account, then returns to the login page. */
   deleteAccount() {
     if (this.deleteForm.invalid) {
       this.deleteForm.markAllAsTouched();
@@ -85,11 +100,13 @@ export class Account implements OnInit {
     });
   }
 
+  /** True when a touched field in the given form is invalid. */
   isInvalid(form: FormGroup, field: string): boolean {
     const control = form.get(field)!;
     return control.invalid && control.touched;
   }
 
+  /** True when the confirmed password differs from the new one. */
   passwordsDontMatch(): boolean {
     return this.passwordForm.hasError('passwordsDontMatch') && this.passwordForm.get('confirm_password')!.touched;
   }

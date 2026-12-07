@@ -6,6 +6,7 @@ import { UserService } from '../../services/user-service';
 import { PlaqueCard } from '../plaque-card/plaque-card';
 import { plaqueName, plaqueColour, initials } from '../../plaque-text';
 
+/** User's profile: stats, borough progress, visits and favourites. */
 @Component({
   selector: 'app-profile',
   imports: [RouterLink, SlicePipe, DatePipe, DecimalPipe, PlaqueCard],
@@ -14,27 +15,46 @@ import { plaqueName, plaqueColour, initials } from '../../plaque-text';
   styleUrl: './profile.css'
 })
 export class Profile implements OnInit {
+  /** Logged-in user. */
   user: any = null;
+  /** User's visit and review counts. */
   stats: any = null;
+  /** Plaques visited in each borough. */
   progress: any[] = [];
+  /** Plaques the user has saved. */
   favourites: any[] = [];
+  /** Number of plaques visited in all boroughs. */
   plaquesVisited: number = 0;
+  /** True when every visited borough is listed. */
   showAllBoroughs: boolean = false;
+  /** True while the profile loads. */
   loading: boolean = true;
+  /** Error from loading the profile or removing a favourite. */
   error: string = '';
 
+  /** User's visits loaded so far. */
   myVisits: any[] = [];
+  /** Number of the user's visits. */
   myVisitsTotal: number = 0;
+  /** Last page of visits loaded. */
   myVisitsPage: number = 1;
+  /** Number of pages of visits. */
   myVisitsPages: number = 0;
+  /** True when only reviewed visits are listed. */
   reviewedOnly: boolean = false;
+  /** True while visits are loading. */
   visitsLoading: boolean = false;
+  /** Error shown when visits cannot load. */
   visitsError: string = '';
+  /** Error shown when favourites cannot load. */
   favouritesError: string = '';
+  /** Visits loaded per page. */
   pageSize: number = 5;
 
+  /** Gets the user service. */
   constructor(private userService: UserService) {}
 
+  /** Loads the user, stats, progress, favourites and visits. */
   ngOnInit() {
     forkJoin({
       user: this.userService.getMe(),
@@ -57,6 +77,7 @@ export class Profile implements OnInit {
     this.loadMyVisits(1);
   }
 
+  /** Loads a page of visits, adding to the list after page one. */
   loadMyVisits(page: number) {
     this.visitsLoading = true;
     this.visitsError = '';
@@ -75,17 +96,20 @@ export class Profile implements OnInit {
     });
   }
 
+  /** Switches between all visits and reviewed ones. */
   showReviewedOnly(value: boolean) {
     if (this.reviewedOnly === value) { return; }
     this.reviewedOnly = value;
     this.loadMyVisits(1);
   }
 
+  /** Average of the three ratings of a visit. */
   overall(visit: any): number {
     const r = visit.ratings;
     return (r.history + r.condition + r.accessibility) / 3;
   }
 
+  /** Loads the user's favourite plaques. */
   loadFavourites() {
     this.favouritesError = '';
     this.userService.getFavourites().subscribe({
@@ -94,6 +118,7 @@ export class Profile implements OnInit {
     });
   }
 
+  /** Removes a favourite at once; puts it back on failure. */
   removeFavourite(plaque: any) {
     const position = this.favourites.indexOf(plaque);
     this.favourites = this.favourites.filter(f => f._id !== plaque._id);
@@ -105,18 +130,24 @@ export class Profile implements OnInit {
     });
   }
 
+  /** Initials of the user's name. */
   initials(): string { return initials(this.user.username); }
+  /** Name to show for a plaque. */
   nameOf(plaque: any): string { return plaqueName(plaque); }
+  /** CSS colour of a plaque. */
   colourOf(plaque: any): string { return plaqueColour(plaque); }
 
+  /** Boroughs with at least one visit. */
   visitedBoroughs(): any[] {
     return this.progress.filter(b => b.visited > 0);
   }
 
+  /** Top five visited boroughs, or all of them. */
   visibleBoroughs(): any[] {
     return this.showAllBoroughs ? this.visitedBoroughs() : this.visitedBoroughs().slice(0, 5);
   }
 
+  /** Bar width percentage, at least 2 when visited. */
   barWidth(borough: any): number {
     return borough.visited > 0 ? Math.max(borough.percent, 2) : 0;
   }

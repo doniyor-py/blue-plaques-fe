@@ -16,6 +16,7 @@ import { ConfirmService } from '../../services/confirm-service';
 import { ToastService } from '../../services/toast-service';
 import { Title } from '@angular/platform-browser';
 
+/** Plaque page with details, visits, reviews, photos and reports. */
 @Component({
   selector: 'app-plaque',
   imports: [ReactiveFormsModule, RouterLink, PlaquePhotos, PlaqueRoundel, DatePipe, DecimalPipe],
@@ -24,51 +25,84 @@ import { Title } from '@angular/platform-browser';
   styleUrl: './plaque.css'
 })
 export class Plaque implements OnInit {
+  /** Photo section, opened from the visit toast. */
   @ViewChild(PlaquePhotos) photosSection?: PlaquePhotos;
 
+  /** Plaque being shown. */
   plaque: any = null;
+  /** True while the plaque loads. */
   loading: boolean = true;
+  /** Error shown when the plaque cannot load or be deleted. */
   error: string = '';
+  /** True when the plaque is in the user's favourites. */
   isFavourite: boolean = false;
+  /** True while the favourite is being saved. */
   favouriteBusy: boolean = false;
+  /** Error from the last favourite change. */
   favouriteError: string = '';
 
+  /** ID of the plaque from the address. */
   plaqueId: string = '';
+  /** Visits to the plaque, newest first. */
   visits: any[] = [];
+  /** Number of visits to the plaque. */
   visitsTotal: number = 0;
+  /** How many visits are listed. */
   visitsShown: number = 5;
+  /** Error from loading, reviewing or deleting visits. */
   visitError: string = '';
+  /** Confirmation after a review is saved or deleted. */
   visitMessage: string = '';
 
+  /** True while a visit is being saved. */
   checkingIn: boolean = false;
+  /** Error from the last check-in. */
   checkInError: string = '';
+  /** Visit just saved, for the toast actions. */
   justVisitedId: string | null = null;
+  /** Visit to highlight in the list. */
   highlightedVisitId: string | null = null;
 
+  /** Three ratings and a note for a visit. */
   reviewForm: FormGroup;
+  /** Visit being reviewed, or null. */
   reviewingVisitId: string | null = null;
+  /** True while a review is being saved. */
   saving: boolean = false;
 
+  /** True while the report form is open. */
   showReportForm: boolean = false;
+  /** Problem type and message for a report. */
   reportForm: FormGroup;
+  /** Error from the last report. */
   reportError: string = '';
+  /** True while a report is being sent. */
   reportSending: boolean = false;
 
   // worked out straight away when location is already allowed, otherwise when the user asks
+  /** What the walking time panel shows. */
   walkStatus: 'hidden' | 'offer' | 'locating' | 'known' | 'problem' = 'hidden';
+  /** Why the walking time could not be shown. */
   walkProblem: string = '';
+  /** Request for the user's position. */
   walkRequest?: Subscription;
+  /** Walking time to the plaque in minutes. */
   walkMinutes: number | null = null;
+  /** Distance to the plaque in kilometres. */
   walkKm: string = '';
+  /** Arrival time if the user sets off now. */
   arriveAt: Date | null = null;
 
+  /** Rating categories with full and short labels. */
   ratingFields = [
     { key: 'history', label: 'Historical interest', short: 'Interest' },
     { key: 'condition', label: 'Condition', short: 'Condition' },
     { key: 'accessibility', label: 'Accessibility', short: 'Access' }
   ];
+  /** Star values from one to five. */
   stars = [1, 2, 3, 4, 5];
 
+  /** Kinds of problem a user can report. */
   reportTypes = [
     { value: 'missing', label: 'The plaque is missing' },
     { value: 'damaged', label: 'The plaque is damaged' },
@@ -76,6 +110,10 @@ export class Plaque implements OnInit {
     { value: 'other', label: 'Something else' }
   ];
 
+  /**
+   * Builds the review and report forms.
+   * @param authService Decides what the user can do on the page.
+   */
   constructor(private route: ActivatedRoute,
               private plaqueService: PlaqueService,
               private location: Location,
@@ -103,6 +141,7 @@ export class Plaque implements OnInit {
     });
   }
 
+  /** Loads the plaque whenever the ID in the address changes. */
   ngOnInit() {
     this.route.paramMap.subscribe(params => {
       this.plaqueId = params.get('id')!;
@@ -110,6 +149,7 @@ export class Plaque implements OnInit {
     });
   }
 
+  /** Resets the page, then loads the plaque, walk time and visits. */
   loadPlaque() {
     this.plaque = null;
     this.loading = true;
@@ -149,32 +189,41 @@ export class Plaque implements OnInit {
     this.loadVisits(true);
   }
 
+  /** Returns to the previous page. */
   goBack() {
     this.location.back();
   }
 
+  /** Name to show for the plaque. */
   name(): string { return plaqueName(this.plaque); }
+  /** Readable category of the plaque. */
   category(): string { return categoryLabel(this.plaque); }
+  /** CSS colour of the plaque. */
   colour(): string { return plaqueColour(this.plaque); }
+  /** Two-letter initials for an avatar. */
   initials(name: string): string { return initials(name); }
 
+  /** Person's years and roles on one line. */
   personLine(person: any): string {
     const years = person.born && person.died ? `${person.born}–${person.died}` : '';
     const roles = (person.roles || []).map((role: string) => CATEGORY_LABELS[role] || role);
     return [years, ...roles].filter(part => part).join(' · ');
   }
 
+  /** Scrolls to the visits and focuses their heading. */
   scrollToNotes() {
     const heading = document.getElementById('visits-heading');
     heading?.scrollIntoView({ behavior: 'smooth' });
     heading?.focus({ preventScroll: true });
   }
 
+  /** Colour as a label, such as "Blue plaque". */
   colourName(): string {
     const colour: string = this.plaque.colour || '';
     return colour ? colour.charAt(0).toUpperCase() + colour.slice(1) + ' plaque' : 'Plaque';
   }
 
+  /** Shows the walking time if location is allowed, else a button. */
   async loadWalkTime() {
     if (!this.plaque?.location?.coordinates) { return; }
     if (await this.locationService.permission() === 'granted') {
@@ -184,11 +233,13 @@ export class Plaque implements OnInit {
     }
   }
 
+  /** Finds the walking time when the user asks. */
   seeWalkTime() {
     this.walkStatus = 'locating';
     this.findWalkTime(true);
   }
 
+  /** Works out walking time and arrival from the user's position. */
   private findWalkTime(asked: boolean) {
     const [lng, lat] = this.plaque.location.coordinates;
     this.walkRequest?.unsubscribe();
@@ -217,6 +268,7 @@ export class Plaque implements OnInit {
   }
 
   // the button that was pressed has gone, so focus what replaced it
+  /** Moves focus to the walking time result. */
   private focusWalkResult() {
     afterNextRender(() => {
       if (document.activeElement !== document.body) { return; }
@@ -224,6 +276,7 @@ export class Plaque implements OnInit {
     }, { injector: this.injector });
   }
 
+  /** Straight-line distance in metres between two points. */
   private distance(lat1: number, lng1: number, lat2: number, lng2: number): number {
     const toRad = (degrees: number) => degrees * Math.PI / 180;
     const a = Math.sin(toRad(lat2 - lat1) / 2) ** 2 +
@@ -233,6 +286,7 @@ export class Plaque implements OnInit {
 
   // ---------- visits ----------
 
+  /** Loads the visits, opening a linked one if asked. */
   loadVisits(openFromLink: boolean = false) {
     this.visitService.getVisits(this.plaqueId).subscribe({
       next: (response) => {
@@ -250,6 +304,7 @@ export class Plaque implements OnInit {
     });
   }
 
+  /** Shows and highlights the visit named in the address. */
   openVisitFromLink() {
     const visitId = this.route.snapshot.queryParamMap.get('visit');
     if (!visitId || !this.plaque) { return; }
@@ -265,14 +320,17 @@ export class Plaque implements OnInit {
     }
   }
 
+  /** Visits currently listed. */
   visibleVisits(): any[] {
     return this.visits.slice(0, this.visitsShown);
   }
 
+  /** Number of visits with a review. */
   reviewCount(): number {
     return this.visits.filter(v => v.ratings).length;
   }
 
+  /** Average overall rating, or null when unreviewed. */
   averageRating(): number | null {
     const reviewed = this.visits.filter(v => v.ratings);
     if (reviewed.length === 0) { return null; }
@@ -280,19 +338,23 @@ export class Plaque implements OnInit {
   }
 
   // average of one rating (history, condition or accessibility) across all reviews
+  /** Average of one rating across all reviews. */
   fieldAverage(key: string): number {
     const reviewed = this.visits.filter(v => v.ratings);
     return reviewed.reduce((sum, v) => sum + v.ratings[key], 0) / reviewed.length;
   }
 
+  /** Today's date as yyyy-MM-dd. */
   today(): string {
     return formatDate(new Date(), 'yyyy-MM-dd', 'en-US');
   }
 
+  /** True when the user has already visited today. */
   visitedToday(): boolean {
     return this.visits.some(v => this.isMine(v) && v.date === this.today());
   }
 
+  /** Saves a visit, then shows a toast. */
   checkIn() {
     this.checkingIn = true;
     this.checkInError = '';
@@ -314,6 +376,7 @@ export class Plaque implements OnInit {
     });
   }
 
+  /** Opens the review form for the visit just saved. */
   reviewNewVisit() {
     const visit = this.visits.find(v => v._id === this.justVisitedId);
     this.justVisitedId = null;
@@ -322,12 +385,14 @@ export class Plaque implements OnInit {
     }
   }
 
+  /** Scrolls to the photos and opens the upload form. */
   goToPhotos() {
     this.justVisitedId = null;
     document.getElementById('photos-heading')?.scrollIntoView({ behavior: 'smooth' });
     this.photosSection?.openUpload();
   }
 
+  /** Opens the review form, filled with any earlier review. */
   startReview(visit: any) {
     this.reviewingVisitId = visit._id;
     this.visitMessage = '';
@@ -341,10 +406,12 @@ export class Plaque implements OnInit {
     this.scrollToVisit(visit._id);
   }
 
+  /** Closes the review form. */
   cancelReview() {
     this.reviewingVisitId = null;
   }
 
+  /** Saves the review, then reloads the visits. */
   onSubmitReview() {
     if (this.reviewForm.invalid) {
       this.reviewForm.markAllAsTouched();
@@ -368,6 +435,7 @@ export class Plaque implements OnInit {
     });
   }
 
+  /** Deletes a visit after the user confirms. */
   deleteVisit(visit: any) {
     this.confirmService.ask({
       title: visit.ratings ? 'Delete this visit and its review?' : 'Delete this visit?',
@@ -388,19 +456,23 @@ export class Plaque implements OnInit {
     });
   }
 
+  /** True when the visit belongs to the user. */
   isMine(visit: any): boolean {
     return visit.username === this.authService.getUsername();
   }
 
+  /** True for the visitor or an admin. */
   canDelete(visit: any): boolean {
     return this.isMine(visit) || this.authService.isAdmin();
   }
 
+  /** True when a touched review field is invalid. */
   isInvalid(field: string): boolean {
     const control = this.reviewForm.get(field)!;
     return control.invalid && control.touched;
   }
 
+  /** Scrolls a visit into view after the next render. */
   scrollToVisit(visitId: string) {
     afterNextRender(() => {
       document.getElementById('visit-' + visitId)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -409,6 +481,7 @@ export class Plaque implements OnInit {
 
   // ---------- favourites ----------
 
+  /** Checks whether the plaque is in the favourites. */
   checkFavourite() {
     this.userService.getMe().subscribe({
       next: (user) => this.isFavourite = (user.favourites || []).includes(this.plaqueId),
@@ -416,6 +489,7 @@ export class Plaque implements OnInit {
     });
   }
 
+  /** Adds or removes the favourite; undoes it on failure. */
   toggleFavourite() {
     const wasFavourite = this.isFavourite;
     this.isFavourite = !wasFavourite;
@@ -440,11 +514,13 @@ export class Plaque implements OnInit {
 
   // ---------- reports ----------
 
+  /** Opens or closes the report form. */
   toggleReportForm() {
     this.showReportForm = !this.showReportForm;
     this.reportError = '';
   }
 
+  /** Sends the report, then shows a toast. */
   onSubmitReport() {
     if (this.reportForm.invalid) {
       this.reportForm.markAllAsTouched();
@@ -468,6 +544,7 @@ export class Plaque implements OnInit {
     });
   }
 
+  /** True when a touched report field is invalid. */
   isReportInvalid(field: string): boolean {
     const control = this.reportForm.get(field)!;
     return control.invalid && control.touched;
@@ -475,6 +552,7 @@ export class Plaque implements OnInit {
 
   // ---------- admin ----------
 
+  /** Deletes the plaque after the admin confirms. */
   deletePlaque() {
     this.confirmService.ask({
       title: 'Delete this plaque?',

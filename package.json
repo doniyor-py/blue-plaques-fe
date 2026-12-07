@@ -9,7 +9,8 @@
     "test": "ng test",
     "lint": "ng lint",
     "docs": "compodoc -p tsconfig.app.json -d documentation --name 'Blue Plaques Explorer' --hideGenerator",
-    "docs:serve": "compodoc -p tsconfig.app.json -d documentation --name 'Blue Plaques Explorer' --hideGenerator -s"
+    "docs:serve": "compodoc -p tsconfig.app.json -d documentation --name 'Blue Plaques Explorer' --hideGenerator -s",
+    "docs:check": "compodoc -p tsconfig.app.json -d documentation --name 'Blue Plaques Explorer' --hideGenerator --coverageTest 100 --coverageMinimumPerFile 100"
   },
   "prettier": {
     "printWidth": 100,

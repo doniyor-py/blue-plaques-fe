@@ -1,5 +1,6 @@
 import { Component, ChangeDetectionStrategy } from '@angular/core';
 
+/** Terms of use page. */
 @Component({
   selector: 'app-terms',
   imports: [],

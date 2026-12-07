@@ -3,6 +3,7 @@ import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angula
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { PlaqueService } from '../../services/plaque-service';
 
+/** Admin form to add a plaque or edit one. */
 @Component({
   selector: 'app-plaque-form',
   imports: [ReactiveFormsModule, RouterLink],
@@ -11,17 +12,27 @@ import { PlaqueService } from '../../services/plaque-service';
   styleUrl: './plaque-form.css'
 })
 export class PlaqueForm implements OnInit {
+  /** ID of the plaque being edited, or null when adding. */
   plaqueId: string | null = null;
+  /** Latest year allowed for the year erected. */
   currentYear = new Date().getFullYear();
+  /** Fields of the plaque. */
   plaqueForm: FormGroup;
+  /** Boroughs to choose from. */
   boroughs: string[] = [];
+  /** Plaque colours to choose from. */
   colours = ['blue', 'green', 'brown', 'black', 'red', 'white', 'grey', 'bronze', 'stone'];
+  /** Categories to choose from. */
   categories = ['literature', 'art-design', 'film-tv-theatre', 'music', 'politics-military',
                 'science-medicine', 'royalty', 'sport', 'other'];
+  /** True while the plaque being edited loads. */
   loading: boolean = false;
+  /** True while the plaque is being saved. */
   saving: boolean = false;
+  /** Error from loading or saving. */
   error: string = '';
 
+  /** Builds the plaque form. */
   constructor(private formBuilder: FormBuilder,
               private plaqueService: PlaqueService,
               private route: ActivatedRoute,
@@ -40,6 +51,7 @@ export class PlaqueForm implements OnInit {
     });
   }
 
+  /** Loads the boroughs, and the plaque when editing. */
   ngOnInit() {
     this.plaqueService.getBoroughs().subscribe({
       next: (response) => this.boroughs = response,
@@ -52,6 +64,7 @@ export class PlaqueForm implements OnInit {
     }
   }
 
+  /** Fills the form with a plaque without counting a view. */
   loadPlaque(id: string) {
     for (const field of ['erected_year', 'organisation', 'address', 'borough']) {
       const control = this.plaqueForm.get(field)!;
@@ -86,6 +99,7 @@ export class PlaqueForm implements OnInit {
     });
   }
 
+  /** Creates or updates the plaque, then opens it. */
   onSubmit() {
     if (this.plaqueForm.invalid) {
       this.plaqueForm.markAllAsTouched();
@@ -110,6 +124,7 @@ export class PlaqueForm implements OnInit {
     });
   }
 
+  /** True when a touched field is invalid. */
   isInvalid(field: string): boolean {
     const control = this.plaqueForm.get(field)!;
     return control.invalid && control.touched;
