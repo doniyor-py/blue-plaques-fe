@@ -78,7 +78,7 @@
 }
 
 .compact .roundel-name {
-  font-size: calc(var(--size) * 0.14);
+  font-size: calc(var(--size) * 0.14 * var(--name-scale, 1));
   line-height: 1.2;
   -webkit-line-clamp: 3;
 }

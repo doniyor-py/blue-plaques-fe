@@ -1,4 +1,5 @@
-<div class="big-roundel" [class.compact]="compact" [style.--disc]="plaque ? colour() : null">
+<div class="big-roundel" [class.compact]="compact" [style.--disc]="plaque ? colour() : null"
+     [style.--name-scale]="compact ? nameScale() : null">
   @if (plaque) {
     <p class="roundel-name">{{ name() }}</p>
     @if (years() && !compact) {
