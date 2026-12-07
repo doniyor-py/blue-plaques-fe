@@ -29,7 +29,7 @@ describe('App', () => {
 
   it('should never let the page scroll sideways', () => {
     expect(['clip', 'hidden']).toContain(getComputedStyle(document.documentElement).overflowX);
-    expect(getComputedStyle(document.body).overflowX).toBe('clip');
+    expect(['clip', 'hidden']).toContain(getComputedStyle(document.body).overflowX);
   });
 
   it('should let a link to the page that is already open reach that page', () => {

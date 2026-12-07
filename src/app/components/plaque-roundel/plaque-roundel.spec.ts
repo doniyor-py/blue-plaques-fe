@@ -98,6 +98,28 @@ describe('PlaqueRoundel', () => {
     expect(nameScale(fixture)).toBe('1');
   });
 
+  it('should still scale a long name when a font in the list fails to load', async () => {
+    const escaped: unknown[] = [];
+    const record = (event: PromiseRejectionEvent) => escaped.push(event.reason);
+    window.addEventListener('unhandledrejection', record);
+    const logged = spyOn(console, 'error');
+    const load = spyOn(document.fonts, 'load').and.callFake(() =>
+      Promise.reject(new DOMException('A network error occurred.', 'NetworkError')),
+    );
+    try {
+      const fixture = cardRoundel('Thomas Gainsborough', true);
+      fixture.componentInstance.nameScale.set(1);
+      fixture.componentInstance['fitName']('Thomas Gainsborough');
+      await settle(fixture);
+      expect(load).toHaveBeenCalled();
+      expect(parseFloat(nameScale(fixture))).toBeLessThan(1);
+      expect(escaped).toEqual([]);
+      expect(logged).not.toHaveBeenCalled();
+    } finally {
+      window.removeEventListener('unhandledrejection', record);
+    }
+  });
+
   it('should never scale the name in the full-size roundel', async () => {
     const fixture = cardRoundel('Thomas Gainsborough', false);
     await settle(fixture);

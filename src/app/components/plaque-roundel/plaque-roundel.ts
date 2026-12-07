@@ -65,6 +65,7 @@ export class PlaqueRoundel implements OnChanges {
     const font = style.fontWeight + ' 100px ' + style.fontFamily;
     document.fonts
       .load(font)
+      .catch(() => [])
       .then(() => document.fonts.ready)
       .then(() => {
         const context = document.createElement('canvas').getContext('2d');
