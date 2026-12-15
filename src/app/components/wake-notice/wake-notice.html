@@ -1,0 +1,8 @@
+<div aria-live="polite" aria-atomic="true">
+  @if (wakeService.waking()) {
+    <div class="app-toast wake-notice">
+      <svg class="icon toast-check" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" /><path d="M8 5v3l2 1.5" /></svg>
+      <p class="mb-0">Waking up the server, this can take up to a minute</p>
+    </div>
+  }
+</div>
