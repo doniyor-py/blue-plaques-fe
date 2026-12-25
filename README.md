@@ -21,7 +21,7 @@ Built with **Angular 22** and **Bootstrap 5.3**, on top of the [Blue Plaques Exp
 - **Insights** (members only): charts of plaques by borough, decade and profession, plus the best-rated boroughs and plaques
 - **Accounts**: sign up with an emailed code, log in with email, username or Google, and reset a forgotten password
 - **Admin tools**: add, edit and delete plaques, list and delete user accounts, and handle problem reports
-- **Feedback while you wait**: skeleton placeholders while pages load, and short toast messages after actions such as saving a favourite
+- **Feedback while you wait**: skeleton placeholders while pages load, short toast messages after actions such as saving a favourite, and a polite notice when the API server is waking up
 - **Accessible**: keyboard-friendly, with a skip link, labelled forms, screen-reader announcements and accessible dialogs (focus is kept inside and returned when they close)
 - **Design**: a calm green and white look with Source Serif 4 headings and Source Sans 3 text, laid out for phones (390 px) up to wide screens (1440 px)
 
@@ -33,7 +33,7 @@ Fonts are self-hosted through [Fontsource](https://fontsource.org) (`@fontsource
 
 ## Getting started
 
-You need **Node.js 22.22.3+ or 24.15+** (the versions Angular 22 supports) and the **[API](https://github.com/doniyor-py/blue-plaques-api)** running at `http://127.0.0.1:5001`.
+You need **Node.js 22.22.3+ or 24.15+** (the versions Angular 22 supports; `.nvmrc` selects Node 22 for `nvm use`) and the **[API](https://github.com/doniyor-py/blue-plaques-api)** running at `http://127.0.0.1:5001`.
 
 ```bash
 git clone https://github.com/doniyor-py/blue-plaques-fe.git
@@ -44,30 +44,82 @@ npm start
 
 Then open **http://localhost:4200**.
 
-Settings such as the API address and the Google client ID are in `src/app/api.ts`.
+## Configuration
+
+Settings that differ between local development and production live in two environment files:
+
+| File | Used by | API address |
+|---|---|---|
+| `src/environments/environment.ts` | `npm start`, `npm test` and development builds | `http://127.0.0.1:5001/api/v1.0` (the local API) |
+| `src/environments/environment.prod.ts` | `npm run build` (production) | `https://blue-plaques-api.onrender.com/api/v1.0` (the deployed API) |
+
+Each file sets three values:
+
+- `apiUrl`: the base address of the API. The login token is only ever sent to requests that start with this address.
+- `turnstileSiteKey`: the Cloudflare Turnstile site key for the sign-up human check. Development uses Cloudflare's test key, which always passes; production uses a key registered for the live domain.
+- `googleClientId`: the OAuth client ID for "Continue with Google". The live domain must be listed under the client's authorised JavaScript origins.
+
+The rest of the app reads these through `src/app/api.ts` (`API_URL`, `TURNSTILE_SITE_KEY`, `GOOGLE_CLIENT_ID`), so components and services never import an environment file directly. All three values are public by design; no secret belongs in either file.
+
+The deployed API runs on a free host that sleeps when idle, so the first request after a quiet spell can take up to a minute. If an API request has not answered within 5 seconds, the app shows a small notice ("Waking up the server, this can take up to a minute") and hides it as soon as the request finishes.
 
 ## Scripts
 
 | Command | What it does |
 |---|---|
 | `npm start` | Runs the app locally with live reload |
-| `npm run build` | Builds the app for production into `dist/blue-plaques-fe/browser` |
-| `npm test` | Runs the 197 unit tests (add `-- --watch=false` to run them once) |
+| `npm run build` | Builds the app for production into `dist/blue-plaques-fe/browser`, using `environment.prod.ts` |
+| `npm test` | Runs the 208 unit tests (add `-- --watch=false` to run them once) |
 | `npm run lint` | Checks the code and templates |
 | `npm run docs` | Generates the code documentation (Compodoc) into `documentation/` |
 | `npm run docs:serve` | Generates the documentation and serves it at http://localhost:8080 |
 | `npm run docs:check` | Checks that documentation coverage is 100% |
 
-### Testing the production build locally
+## Production builds
 
-With the API running:
+`npm run build` uses the `production` configuration in `angular.json`. It:
+
+- swaps `src/environments/environment.ts` for `environment.prod.ts` (through `fileReplacements`), so the build talks to the deployed API
+- minifies the code and adds a content hash to every JS and CSS file name (`main-<hash>.js`), so browsers can cache them safely
+- checks the bundle budgets (a warning above 500 kB for the initial bundle, an error above 1 MB)
+
+The output in `dist/blue-plaques-fe/browser` is a static site: `index.html` plus hashed JS, CSS and media files. The contents of `public/` (icons, `robots.txt` and the Netlify `_redirects` file) are copied in as they are.
+
+### Testing the production build locally
 
 ```bash
 npm run build
 npx serve -s dist/blue-plaques-fe/browser -l 4200
 ```
 
-Then open **http://localhost:4200**. The `-s` flag sends every route to `index.html`, so links such as `/plaques/<id>` work on a page reload. Port 4200 matters: the API only accepts browser requests from the addresses in its `FRONTEND_ORIGINS` setting.
+Then open **http://localhost:4200**. The `-s` flag sends every route to `index.html`, so links such as `/plaques/<id>` work on a page reload. Because this build calls the deployed API, it only works if the API's `FRONTEND_ORIGINS` setting includes `http://localhost:4200`.
+
+## Deploying to Netlify
+
+The repository is ready for Netlify; everything it needs is in the code:
+
+| File | Purpose |
+|---|---|
+| `netlify.toml` | Build command `npm run build`, publish folder `dist/blue-plaques-fe/browser`, Node 22, and response headers |
+| `public/_redirects` | `/*  /index.html  200`, so every route is served by the single-page app and reloading a deep link never gives a 404 |
+| `.nvmrc` and `engines` in `package.json` | Pin the Node version to one that Angular 22 supports |
+
+Response headers set in `netlify.toml`:
+
+- On every response: `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` and `X-Frame-Options: DENY`.
+- On JS and CSS files only: `Cache-Control: public, max-age=31536000, immutable`. Every one of these files has a content hash in its name, so a new release always gets new file names. `index.html` is never cached this way, so visitors pick up a new release on their next visit.
+
+To deploy:
+
+1. In Netlify, choose **Add new site → Import an existing project** and pick this repository. Netlify reads the build settings from `netlify.toml`.
+2. Deploy, then note the site's address (for example `https://<site-name>.netlify.app`, or a custom domain).
+3. Allow that address in each outside service:
+   - **API**: add it to the API's `FRONTEND_ORIGINS` setting.
+   - **Cloudflare Turnstile**: add the hostname to the widget whose site key is in `environment.prod.ts`.
+   - **Google Cloud Console**: add it to the OAuth client's authorised JavaScript origins.
+   - **Stadia Maps**: add the domain in the Stadia dashboard, so map tiles and walking routes load without an API key.
+
+Every push to the deployed branch then triggers a new build.
 
 ## Test accounts
 

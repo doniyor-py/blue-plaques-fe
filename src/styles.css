@@ -551,6 +551,10 @@ b, strong, .fw-bold { font-weight: 600; }
   flex: 1;
 }
 
+.wake-notice {
+  padding: 0.75rem 1rem;
+}
+
 .toast-check {
   color: var(--leaf-500);
 }
