@@ -1,5 +1,9 @@
 # Blue Plaques Explorer
 
+[![CI](https://github.com/doniyor-py/blue-plaques-fe/actions/workflows/ci.yml/badge.svg)](https://github.com/doniyor-py/blue-plaques-fe/actions/workflows/ci.yml)
+
+**[Live site](https://plaques.doniyor.dev)** · **[API repository](https://github.com/doniyor-py/blue-plaques-api)**
+
 A web app for discovering London's commemorative plaques: find the ones near you, walk to them and keep track of the ones you've visited.
 
 Built with **Angular 22** and **Bootstrap 5.3**, on top of the [Blue Plaques Explorer API](https://github.com/doniyor-py/blue-plaques-api) (Flask + MongoDB) with 3,375 real plaques.
@@ -83,7 +87,7 @@ The deployed API runs on a free host that sleeps when idle, so the first request
 - minifies the code and adds a content hash to every JS and CSS file name (`main-<hash>.js`), so browsers can cache them safely
 - checks the bundle budgets (a warning above 500 kB for the initial bundle, an error above 1 MB)
 
-The output in `dist/blue-plaques-fe/browser` is a static site: `index.html` plus hashed JS, CSS and media files. The contents of `public/` (icons, `robots.txt` and the Netlify `_redirects` file) are copied in as they are.
+The output in `dist/blue-plaques-fe/browser` is a static site: `index.html` plus hashed JS, CSS and media files. The contents of `public/` (icons, the share preview image, `robots.txt` and the Netlify `_redirects` file) are copied in as they are.
 
 ### Testing the production build locally
 
@@ -123,7 +127,7 @@ Every push to the deployed branch then triggers a new build.
 
 ## Test accounts
 
-Created by the API's `create_users.py`:
+For local development only. The API's `create_users.py` creates these accounts in your local database; they do not exist on the live site.
 
 | Username | Password | Role |
 |---|---|---|
